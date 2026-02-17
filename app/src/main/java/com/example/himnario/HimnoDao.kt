@@ -1,0 +1,30 @@
+package com.example.himnario
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface HimnoDao {
+
+    @Query("SELECT * FROM himnos ORDER BY numero ASC")
+    fun obtenerTodos(): Flow<List<Himno>>
+
+    @Query("SELECT * FROM himnos WHERE id = :id")
+    fun obtenerHimnoPorId(id: Int): Flow<Himno>
+
+    @Query("SELECT * FROM himnos WHERE numero LIKE '%' || :busqueda || '%' OR titulo LIKE '%' || :busqueda || '%'")
+    fun buscarHimno(busqueda: String): Flow<List<Himno>>
+
+    @Insert
+    suspend fun insertarHimno(himno: Himno)
+
+    @Update
+    suspend fun actualizarHimno(himno: Himno)
+
+    @Delete
+    suspend fun eliminarHimno(himno: Himno)
+}

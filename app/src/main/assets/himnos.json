@@ -3,30 +3,90 @@
     "numero": 1,
     "titulo": "TE LOAMOS OH DIOS",
     "tono": "G",
-    "letraConAcordes": "[G]Te loamos, oh, [C]Dios,\ncon [G]una voz u[D]nida..."
+    "letraConAcordes": "[G]Te loamos, oh, [C]Dios,\ncon [G]una voz u[D]nida,\n[G]que en tu Hijo Je[C]sús\nnos [G]diste [D]nueva [G]vida.\n\n[G]¡Aleluya! Te a[C]labamos,\n¡Cuán [G]grande es tu a[D]mor!\n[G]¡Aleluya! Te a[C]doramos,\nben[G]dito [D]Se[G]ñor."
   },
   {
     "numero": 2,
     "titulo": "SANTO, SANTO, SANTO",
     "tono": "C",
-    "letraConAcordes": "[C]Santo, Santo, [F]Santo, Señor Om[C]nipotente..."
+    "letraConAcordes": "[C]Santo, [Am]Santo, [G]Santo, Se[C]ñor Om[F]nipo[C]tente,\n[C]siempre el labio [Am]mío lo[D7]ores te da[G]rá.\n[C]Santo, [Am]Santo, [G]Santo, te a[C]doro [F]re[C]verente,\n[Am]Dios en tres Per[F]sonas, ben[G]dita Trini[C]dad."
   },
   {
     "numero": 3,
     "titulo": "CUÁN GRANDE ES ÉL",
     "tono": "A",
-    "letraConAcordes": "[A]Señor, mi Dios, al con[D]templar los [A]cielos..."
+    "letraConAcordes": "[A]Señor, mi Dios, al con[D]templar los cielos,\nel firma[A]mento y [E]las estrellas [A]mil,\nal oír tu voz en [D]los potentes truenos\ny ver bri[A]llar al [E]sol en su ce[A]nit.\n\nMi cora[A]zón en[D]tona la can[A]ción:\n¡Cuán grande es [E]Él! ¡Cuán grande es [A]Él!\nMi cora[A]zón en[D]tona la can[A]ción:\n¡Cuán grande es [E]Él! ¡Cuán grande es [A]Él!"
   },
   {
     "numero": 4,
     "titulo": "GRANDE ES TU FIDELIDAD",
     "tono": "C",
-    "letraConAcordes": "[C]Oh, Dios e[F]terno, tu mi[C]sericordia..."
+    "letraConAcordes": "[C]Oh, Dios e[F]terno, tu [G]misericor[C]dia\n[F]ni una [C]sombra de [D7]duda ten[G]drá;\n[G7]tu compa[C]sión y bon[F]dad nunca [Dm]fallan,\n[F#dim]y por los [C]siglos el [G7]mismo se[C]rás.\n\n[G]¡Oh, tu fideli[C]dad! [A]¡Oh, tu fideli[Dm]dad!\n[G]Cada mo[C]mento la [D7]veo en [G]mí.\n[G7]Nada me [C]falta, pues [F]todo pro[Dm]vees,\n[F#dim]grande, Se[C]ñor, es tu [G7]fideli[C]dad."
   },
   {
     "numero": 5,
     "titulo": "QUIERO LLENAR TU TRONO",
     "tono": "C",
-    "letraConAcordes": "[C]Quiero llenar tu [G]trono de a[Am]labanza..."
+    "letraConAcordes": "[C]Quiero llenar tu [G]trono de a[Am]labanza,\n[Dm]quiero llenar tu [G]trono de adora[C]ción.\n[C7]Quiero ado[F]rar, postrarme en [G]tu pre[Em]sen[Am]cia,\ny procla[Dm]mar[G]te Se[C]ñor."
+  },
+  {
+    "numero": 6,
+    "titulo": "SUBLIME GRACIA",
+    "tono": "G",
+    "letraConAcordes": "[G]Sublime gracia [C]del Se[G]ñor\nque a un infeliz sal[D]vó;\nfui [G]ciego mas hoy [C]veo [G]yo,\nper[Em]dido y [D]Él me ha[G]lló.\n\nSu [G]gracia me en[C]señó a te[G]mer,\nmis dudas ahuyen[D]tó;\n¡oh, [G]cuán precioso [C]fue a mi [G]ser\ncuan[Em]do Él me [D]transfor[G]mó!"
+  },
+  {
+    "numero": 7,
+    "titulo": "CASTILLO FUERTE ES NUESTRO DIOS",
+    "tono": "C",
+    "letraConAcordes": "[C]Castillo fuerte es [G]nuestro [C]Dios,\ndefensa y buen es[G]cu[C]do.\nCon su poder nos [G]libra[C]rá\nen este trance a[G]gu[C]do.\n\n[G]Con furia y con a[C]fán\na[G]cósanos Sa[Am]tán;\npor armas deja [D]ver\nas[G]tucia y gran po[C]der;\ncual [Dm]Él no hay en la [G]tie[C]rra."
+  },
+  {
+    "numero": 8,
+    "titulo": "A DIOS SEA LA GLORIA",
+    "tono": "G",
+    "letraConAcordes": "[G]A Dios sea la [D]gloria, a [G]Dios sea la [C]gloria,\n[G]a Dios sea la [Em]gloria por [A7]lo que hizo en [D]mí.\n[G]Con su sangre me ha la[D]vado, su po[G]der me ha levan[C]tado,\n[G]a Dios sea la [D]gloria por lo que hizo en [G]mí."
+  },
+  {
+    "numero": 9,
+    "titulo": "FIRMES Y ADELANTE",
+    "tono": "D",
+    "letraConAcordes": "[D]Firmes y ade[A]lante, [D]huestes de la [G]fe,\n[D]sin temor al[G]guno, [A]que Jesús nos [D]ve.\n[A]Jefe sobe[D]rano, Cristo al frente [A]va,\n[D]y la regia en[G]seña [A]tremolando es[D]tá.\n\n[D]Firmes y ade[A]lante, [D]huestes de la [G]fe,\n[D]sin temor al[G]guno, [A]que Jesús nos [D]ve."
+  },
+  {
+    "numero": 10,
+    "titulo": "OH, AMOR DE DIOS",
+    "tono": "C",
+    "letraConAcordes": "[C]¡Oh, amor de Dios!, su in[F]mensidad,\nel hombre [C]no po[G]dría con[C]tar,\nni com[C]prender la [F]gran verdad\nque Dios al [C]hom[G]bre pudo a[C]mar.\n\n[F]¡Oh, amor de [C]Dios!, bro[G]tando es[C]tá,\ninmensura[F]ble, e[G]terno[C] amor;\n[F]por las e[C]dades [G]dura[C]rá,\ninagota[F]ble, [G]puro a[C]mor."
+  },
+  {
+    "numero": 11,
+    "titulo": "EN LA CRUZ",
+    "tono": "E",
+    "letraConAcordes": "[E]Me hirió el pe[A]cado, fui a Je[E]sús,\nmos[E]tréle mi do[B]lor;\nper[E]dido, errante, [A]vi su [E]luz,\nben[B]díjome en su a[E]mor.\n\n[E]En la cruz, en la [A]cruz do pri[E]mero vi la luz,\ny las manchas de mi [B]alma yo la[E]vé;\nfue a[E]llí por fe do [A]vi a Je[E]sús,\ny [B]siempre feliz con Él se[E]ré."
+  },
+  {
+    "numero": 12,
+    "titulo": "BELLAS PALABRAS DE VIDA",
+    "tono": "G",
+    "letraConAcordes": "[G]¡Oh, cantádmelas [D]otra vez!,\n[G]bellas palabras de [D]vida;\n[G]hallo en ellas mi [C]gozo y luz,\n[D]bellas palabras de [G]vida.\n\n[C]Bellas pa[G]labras, [D]bellas pa[G]labras,\n[C]bellas pa[G]labras de [D]vi[G]da;\n[C]bellas pa[G]labras, [D]bellas pa[G]labras,\n[C]bellas pa[G]labras de [D]vi[G]da."
+  },
+  {
+    "numero": 13,
+    "titulo": "OH, CUÁN DULCE ES FIAR EN CRISTO",
+    "tono": "G",
+    "letraConAcordes": "[G]¡Oh, cuán dulce es [C]fiar en [G]Cristo,\ny entregarse [Em]todo a [D]Él;\n[G]esperar en [C]sus pro[G]mesas,\ny en sus sendas [D]serle [G]fiel!\n\n[G]Jesu[C]cristo, [G]Jesu[D]cristo,\n[G]ya tu a[C]mor pro[G]baste en [D]mí;\n[G]Jesu[C]cristo, [G]Jesu[D]cristo,\n[G]siempre quiero [D]fiar en [G]ti."
+  },
+  {
+    "numero": 14,
+    "titulo": "PAZ, PAZ, CUÁN DULCE PAZ",
+    "tono": "G",
+    "letraConAcordes": "[G]En el seno de mi [C]alma una [G]dulce quie[D]tud\nse di[G]funde em[C]bargando mi [D]ser;\n[G]una calma infi[C]nita que [G]sólo po[D]drán\nlos a[G]mados de [D]Dios compren[G]der.\n\n[G]Paz, paz, [C]cuán dulce [G]paz,\nes a[Em]quella que el [A7]Padre me [D]da;\n[G]yo le ruego que i[C]nunde por [G]siempre mi ser\nen sus [C]ondas de a[D]mor celes[G]tial."
+  },
+  {
+    "numero": 15,
+    "titulo": "ROCA DE LA ETERNIDAD",
+    "tono": "G",
+    "letraConAcordes": "[G]Roca de la e[C]terni[G]dad,\nfuiste a[D]bierta [G]para mí;\nsé mi es[C]condedi[G]jo fiel,\nsólo en[D]cuentro [G]paz en ti;\n[D]rico, [G]limpio [D]manan[G]tial,\nen el [C]cual la[D]vado [G]fui."
   }
 ]

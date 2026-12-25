@@ -1,5 +1,6 @@
 package com.example.himnario
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,28 +13,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DetalleHimnoScreen(
     himnoId: Int,
@@ -73,6 +78,9 @@ fun DetalleHimnoScreen(
     var tamanoFuente by remember { mutableFloatStateOf(18f) }
     var cargaFinalizada by remember { mutableStateOf(false) }
 
+    var menuTonoAbierto by remember { mutableStateOf(false) }
+    var menuFuenteAbierto by remember { mutableStateOf(false) }
+
     LaunchedEffect(himnoId) {
         delay(300)
         cargaFinalizada = true
@@ -86,52 +94,194 @@ fun DetalleHimnoScreen(
         onDispose { view.keepScreenOn = anterior }
     }
 
+    val himnoActual = himno
+    val usarBemoles = remember(himnoActual?.tono) {
+        ChordUtils.prefersFlats(himnoActual?.tono.orEmpty())
+    }
+    val tonoActual = remember(himnoActual?.tono, semitonos, usarBemoles) {
+        val base = himnoActual?.tono.orEmpty()
+        if (base.isBlank()) "" else ChordUtils.transposeChord(base, semitonos, usarBemoles)
+    }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = himno?.let { "${it.numero}. ${it.titulo}" } ?: "Cargando...",
-                        maxLines = 1
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver"
-                        )
-                    }
-                },
-                actions = {
-                    val himnoActual = himno
-                    if (himnoActual != null) {
-                        IconButton(onClick = { viewModel.toggleFavorito(himnoActual) }) {
+            // Barra superior única y compacta estilo OnSong
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onNavigateBack) {
                             Icon(
-                                imageVector = if (himnoActual.esFavorito) Icons.Default.Star else Icons.Outlined.StarBorder,
-                                contentDescription = if (himnoActual.esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
-                                tint = if (himnoActual.esFavorito) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver"
+                            )
+                        }
+
+                        if (himnoActual != null) {
+                            // Selector compacto de Tono / Transposición
+                            Box {
+                                ToolbarPill(
+                                    text = if (tonoActual.isNotBlank()) tonoActual else formatOffset(semitonos),
+                                    highlighted = semitonos != 0,
+                                    onClick = { menuTonoAbierto = true }
+                                )
+                                DropdownMenu(
+                                    expanded = menuTonoAbierto,
+                                    onDismissRequest = { menuTonoAbierto = false }
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .width(230.dp)
+                                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = "Transponer tono",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            TextButton(onClick = { semitonos -= 1 }) {
+                                                Text("-1", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            Text(
+                                                text = if (tonoActual.isNotBlank()) {
+                                                    "$tonoActual (${formatOffset(semitonos)})"
+                                                } else {
+                                                    formatOffset(semitonos)
+                                                },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            TextButton(onClick = { semitonos += 1 }) {
+                                                Text("+1", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                        if (semitonos != 0) {
+                                            TextButton(
+                                                onClick = { semitonos = 0 },
+                                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                                            ) {
+                                                Text("Restablecer tono original")
+                                            }
+                                        }
+                                    }
                                 }
-                            )
-                        }
-                        IconButton(onClick = onEditClick) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Editar himno"
-                            )
+                            }
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            // Selector compacto de Tamaño de letra
+                            Box {
+                                IconButton(onClick = { menuFuenteAbierto = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.FormatSize,
+                                        contentDescription = "Tamaño de letra"
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuFuenteAbierto,
+                                    onDismissRequest = { menuFuenteAbierto = false }
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .width(230.dp)
+                                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Tamaño de letra",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "${tamanoFuente.toInt()} sp",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Slider(
+                                            value = tamanoFuente,
+                                            onValueChange = { tamanoFuente = it },
+                                            valueRange = 13f..30f
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            TextButton(onClick = {
+                                                tamanoFuente = (tamanoFuente - 2f).coerceAtLeast(13f)
+                                            }) { Text("A-") }
+                                            TextButton(onClick = { tamanoFuente = 18f }) {
+                                                Text("Normal")
+                                            }
+                                            TextButton(onClick = {
+                                                tamanoFuente = (tamanoFuente + 2f).coerceAtMost(30f)
+                                            }) { Text("A+") }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Botón directo: Mostrar Acordes / Solo Letra
+                            IconButton(onClick = { mostrarAcordes = !mostrarAcordes }) {
+                                Icon(
+                                    imageVector = if (mostrarAcordes) Icons.Default.MusicNote else Icons.Default.MusicOff,
+                                    contentDescription = if (mostrarAcordes) "Mostrar solo letra" else "Mostrar acordes",
+                                    tint = if (mostrarAcordes) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.weight(1f))
+
+                            // Favorito
+                            IconButton(onClick = { viewModel.toggleFavorito(himnoActual) }) {
+                                Icon(
+                                    imageVector = if (himnoActual.esFavorito) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = if (himnoActual.esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
+                                    tint = if (himnoActual.esFavorito) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+
+                            // Editar
+                            IconButton(onClick = onEditClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Editar himno"
+                                )
+                            }
                         }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                 }
-            )
+            }
         }
     ) { paddingValues ->
-        val himnoActual = himno
         if (himnoActual == null) {
             Box(
                 modifier = Modifier
@@ -152,14 +302,6 @@ fun DetalleHimnoScreen(
             return@Scaffold
         }
 
-        val usarBemoles = remember(himnoActual.tono) { ChordUtils.prefersFlats(himnoActual.tono) }
-        val tonoActual = remember(himnoActual.tono, semitonos, usarBemoles) {
-            if (himnoActual.tono.isBlank()) {
-                ""
-            } else {
-                ChordUtils.transposeChord(himnoActual.tono, semitonos, usarBemoles)
-            }
-        }
         val letraTranspuesta = remember(himnoActual.letraConAcordes, semitonos, usarBemoles) {
             ChordUtils.transposeLyrics(himnoActual.letraConAcordes, semitonos, usarBemoles)
         }
@@ -169,92 +311,121 @@ fun DetalleHimnoScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
-            // Barra compacta de controles musicales
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp
+            // Encabezado del himno dentro de la hoja (estilo OnSong)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FlowRow(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.Center
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    // Transpositor de tonos
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { semitonos -= 1 }) {
-                            Text("-1", fontWeight = FontWeight.Bold)
-                        }
-                        Text(
-                            text = if (tonoActual.isNotBlank()) "Tono: $tonoActual" else "Tono: ${formatOffset(semitonos)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (semitonos != 0) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            modifier = Modifier
-                                .clickable(enabled = semitonos != 0) { semitonos = 0 }
-                                .padding(horizontal = 4.dp)
-                        )
-                        TextButton(onClick = { semitonos += 1 }) {
-                            Text("+1", fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    // Mostrar / ocultar acordes
-                    FilterChip(
-                        selected = mostrarAcordes,
-                        onClick = { mostrarAcordes = !mostrarAcordes },
-                        label = { Text(if (mostrarAcordes) "Acordes" else "Solo letra") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (mostrarAcordes) Icons.Default.MusicNote else Icons.Default.MusicOff,
-                                contentDescription = null
-                            )
-                        }
+                    Text(
+                        text = "#${himnoActual.numero}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-
-                    // Tamaño de fuente
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            onClick = { tamanoFuente = (tamanoFuente - 2f).coerceAtLeast(13f) }
-                        ) {
-                            Text("A-")
-                        }
-                        TextButton(
-                            onClick = { tamanoFuente = (tamanoFuente + 2f).coerceAtMost(30f) }
-                        ) {
-                            Text("A+")
-                        }
-                    }
                 }
+                Text(
+                    text = himnoActual.titulo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 20.dp)
-            ) {
-                lineas.forEach { linea ->
-                    if (linea.isBlank()) {
-                        Spacer(modifier = Modifier.height((tamanoFuente * 0.9f).dp))
+            val metaParts = buildList {
+                if (himnoActual.tono.isNotBlank()) {
+                    if (semitonos == 0) {
+                        add("Tono: ${himnoActual.tono}")
                     } else {
-                        ChordLine(
-                            line = linea,
-                            showChords = mostrarAcordes,
-                            fontSizeSp = tamanoFuente
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        add("Tono: $tonoActual (original: ${himnoActual.tono})")
                     }
                 }
+                add(if (mostrarAcordes) "Acordes visibles" else "Solo letra")
             }
+
+            Text(
+                text = metaParts.joinToString("  •  "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Letra con acordes
+            lineas.forEach { linea ->
+                if (linea.isBlank()) {
+                    Spacer(modifier = Modifier.height((tamanoFuente * 0.9f).dp))
+                } else {
+                    ChordLine(
+                        line = linea,
+                        showChords = mostrarAcordes,
+                        fontSizeSp = tamanoFuente
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+        }
+    }
+}
+
+@Composable
+private fun ToolbarPill(
+    text: String,
+    highlighted: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.MusicNote,
+                contentDescription = "Tono",
+                modifier = Modifier.size(16.dp),
+                tint = if (highlighted) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (highlighted) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
         }
     }
 }
@@ -308,6 +479,6 @@ private fun formatOffset(semitones: Int): String {
     return when {
         semitones > 0 -> "+$semitones"
         semitones < 0 -> "$semitones"
-        else -> "Original"
+        else -> "Tono"
     }
 }

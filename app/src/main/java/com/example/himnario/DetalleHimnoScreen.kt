@@ -19,6 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -105,7 +107,19 @@ fun DetalleHimnoScreen(
                     }
                 },
                 actions = {
-                    if (himno != null) {
+                    val himnoActual = himno
+                    if (himnoActual != null) {
+                        IconButton(onClick = { viewModel.toggleFavorito(himnoActual) }) {
+                            Icon(
+                                imageVector = if (himnoActual.esFavorito) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                contentDescription = if (himnoActual.esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
+                                tint = if (himnoActual.esFavorito) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
                         IconButton(onClick = onEditClick) {
                             Icon(
                                 imageVector = Icons.Default.Edit,

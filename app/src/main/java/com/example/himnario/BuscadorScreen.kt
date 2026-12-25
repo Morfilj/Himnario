@@ -29,11 +29,14 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +78,7 @@ fun BuscadorScreen(
     )
 
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
+    val soloFavoritos by viewModel.soloFavoritos.collectAsState()
     val himnos by viewModel.himnos.collectAsState()
 
     var himnoAEliminar by remember { mutableStateOf<Himno?>(null) }
@@ -161,77 +165,103 @@ fun BuscadorScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextField(
-                    value = textoBusqueda,
-                    onValueChange = viewModel::onTextoBusquedaCambiado,
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text("Buscar por número, título o letra...") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null
-                        )
-                    },
-                    trailingIcon = {
-                        if (textoBusqueda.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onTextoBusquedaCambiado("") }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Limpiar búsqueda"
-                                )
+            Column(modifier = Modifier.statusBarsPadding()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextField(
+                        value = textoBusqueda,
+                        onValueChange = viewModel::onTextoBusquedaCambiado,
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Buscar por número, título o letra...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            if (textoBusqueda.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.onTextoBusquedaCambiado("") }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Limpiar búsqueda"
+                                    )
+                                }
                             }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
-                )
 
-                Box {
-                    IconButton(onClick = { mostrarMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Opciones de himnario"
-                        )
+                    Box {
+                        IconButton(onClick = { mostrarMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Opciones de himnario"
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = mostrarMenu,
+                            onDismissRequest = { mostrarMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Importar JSON / ChordPro") },
+                                leadingIcon = {
+                                    Icon(Icons.Default.FileUpload, contentDescription = null)
+                                },
+                                onClick = {
+                                    mostrarMenu = false
+                                    importLauncher.launch(arrayOf("*/*"))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Exportar backup JSON") },
+                                leadingIcon = {
+                                    Icon(Icons.Default.FileDownload, contentDescription = null)
+                                },
+                                enabled = himnos.isNotEmpty(),
+                                onClick = {
+                                    mostrarMenu = false
+                                    exportLauncher.launch("himnario_backup.json")
+                                }
+                            )
+                        }
                     }
-                    DropdownMenu(
-                        expanded = mostrarMenu,
-                        onDismissRequest = { mostrarMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Importar JSON / ChordPro") },
-                            leadingIcon = {
-                                Icon(Icons.Default.FileUpload, contentDescription = null)
-                            },
-                            onClick = {
-                                mostrarMenu = false
-                                importLauncher.launch(arrayOf("*/*"))
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Exportar backup JSON") },
-                            leadingIcon = {
-                                Icon(Icons.Default.FileDownload, contentDescription = null)
-                            },
-                            enabled = himnos.isNotEmpty(),
-                            onClick = {
-                                mostrarMenu = false
-                                exportLauncher.launch("himnario_backup.json")
-                            }
-                        )
-                    }
+                }
+
+                // Filtros rápidos: Todos / Favoritos
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = !soloFavoritos,
+                        onClick = { viewModel.onSoloFavoritosCambiado(false) },
+                        label = { Text("Todos") }
+                    )
+                    FilterChip(
+                        selected = soloFavoritos,
+                        onClick = { viewModel.onSoloFavoritosCambiado(true) },
+                        label = { Text("Favoritos") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (soloFavoritos) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                contentDescription = null
+                            )
+                        }
+                    )
                 }
             }
         },
@@ -254,10 +284,13 @@ fun BuscadorScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (textoBusqueda.isBlank()) {
-                        "Aún no hay himnos. Toca + para agregar uno o importa un archivo desde el menú ⋮."
-                    } else {
-                        "No se encontraron himnos para \"$textoBusqueda\"."
+                    text = when {
+                        soloFavoritos && textoBusqueda.isBlank() ->
+                            "Todavía no tienes himnos favoritos. Toca la estrella ☆ en cualquier himno."
+                        textoBusqueda.isNotBlank() ->
+                            "No se encontraron himnos para \"$textoBusqueda\"."
+                        else ->
+                            "Aún no hay himnos. Toca + para agregar uno o importa un archivo desde el menú ⋮."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -275,7 +308,8 @@ fun BuscadorScreen(
                     HimnoCard(
                         himno = himno,
                         onClick = { onHimnoClick(himno.id) },
-                        onLongClick = { himnoAEliminar = himno }
+                        onLongClick = { himnoAEliminar = himno },
+                        onToggleFavorito = { viewModel.toggleFavorito(himno) }
                     )
                 }
             }
@@ -300,7 +334,6 @@ private fun leerEImportarArchivo(
         if (isJsonByExtension || trimmed.startsWith("[")) {
             HimnoIoUtils.parseJson(contenido)
         } else {
-            // Intentar JSON si es un objeto único; si no, tratar como ChordPro / texto con acordes
             val jsonTry = if (trimmed.startsWith("{")) {
                 runCatching { HimnoIoUtils.parseJson(contenido) }.getOrNull()
             } else null
@@ -329,7 +362,12 @@ private fun obtenerNombreArchivo(context: Context, uri: Uri): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HimnoCard(himno: Himno, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun HimnoCard(
+    himno: Himno,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onToggleFavorito: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -343,7 +381,7 @@ fun HimnoCard(himno: Himno, onClick: () -> Unit, onLongClick: () -> Unit) {
         )
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -367,6 +405,17 @@ fun HimnoCard(himno: Himno, onClick: () -> Unit, onLongClick: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            IconButton(onClick = onToggleFavorito) {
+                Icon(
+                    imageVector = if (himno.esFavorito) Icons.Default.Star else Icons.Outlined.StarBorder,
+                    contentDescription = if (himno.esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
+                    tint = if (himno.esFavorito) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
             }
         }
     }

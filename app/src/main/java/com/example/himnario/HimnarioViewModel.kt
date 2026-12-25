@@ -17,17 +17,19 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
     private val _textoBusqueda = MutableStateFlow("")
     val textoBusqueda = _textoBusqueda.asStateFlow()
 
-    val himnos = combine(dao.obtenerTodos(), textoBusqueda) { lista, texto ->
+    private val _soloFavoritos = MutableStateFlow(false)
+    val soloFavoritos = _soloFavoritos.asStateFlow()
+
+    val himnos = combine(dao.obtenerTodos(), textoBusqueda, soloFavoritos) { lista, texto, favoritos ->
         val consulta = normalizarTexto(texto.trim())
-        if (consulta.isEmpty()) {
-            lista
-        } else {
-            lista.filter { himno ->
+        lista.filter { himno ->
+            val cumpleFavorito = !favoritos || himno.esFavorito
+            val cumpleBusqueda = consulta.isEmpty() ||
                 himno.numero.toString().contains(consulta) ||
-                    normalizarTexto(himno.titulo).contains(consulta) ||
-                    normalizarTexto(himno.tono).contains(consulta) ||
-                    normalizarTexto(himno.letraConAcordes).contains(consulta)
-            }
+                normalizarTexto(himno.titulo).contains(consulta) ||
+                normalizarTexto(himno.tono).contains(consulta) ||
+                normalizarTexto(himno.letraConAcordes).contains(consulta)
+            cumpleFavorito && cumpleBusqueda
         }
     }.stateIn(
         scope = viewModelScope,
@@ -37,6 +39,10 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
 
     fun onTextoBusquedaCambiado(texto: String) {
         _textoBusqueda.value = texto
+    }
+
+    fun onSoloFavoritosCambiado(soloFavoritos: Boolean) {
+        _soloFavoritos.value = soloFavoritos
     }
 
     fun obtenerHimnoPorId(id: Int): Flow<Himno?> {
@@ -65,6 +71,12 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         viewModelScope.launch {
             dao.actualizarHimno(himno)
             onComplete()
+        }
+    }
+
+    fun toggleFavorito(himno: Himno) {
+        viewModelScope.launch {
+            dao.actualizarFavorito(himno.id, !himno.esFavorito)
         }
     }
 

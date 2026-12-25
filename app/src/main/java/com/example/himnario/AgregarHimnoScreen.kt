@@ -112,7 +112,15 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
                     .fillMaxWidth()
                     .height(320.dp)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    letraConAcordes = HimnoIoUtils.convertChordOverLyricToChordPro(letraConAcordes)
+                },
+                enabled = letraConAcordes.isNotBlank() && !letraConAcordes.contains("[")
+            ) {
+                Text("Convertir acordes de arriba a formato [Acorde]")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = {
                     guardando = true

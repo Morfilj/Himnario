@@ -5,13 +5,14 @@ import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-@Database(entities = [Himno::class], version = 2, exportSchema = false)
+@Database(entities = [Himno::class], version = 3, exportSchema = false)
 abstract class HimnoDatabase : RoomDatabase() {
 
     abstract fun himnoDao(): HimnoDao
@@ -25,6 +26,12 @@ abstract class HimnoDatabase : RoomDatabase() {
 
         private val databaseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE himnos ADD COLUMN esFavorito INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getDatabase(context: Context): HimnoDatabase {
             val appContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
@@ -33,6 +40,7 @@ abstract class HimnoDatabase : RoomDatabase() {
                     HimnoDatabase::class.java,
                     "himno_database"
                 )
+                    .addMigrations(MIGRATION_2_3)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
@@ -44,9 +52,7 @@ abstract class HimnoDatabase : RoomDatabase() {
                             }
                         }
                     })
-                    // TODO: Antes de publicar en producción, reemplazar por migraciones explícitas
-                    // para no borrar los himnos guardados por el usuario al cambiar la versión.
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                 INSTANCE = instance
                 instance

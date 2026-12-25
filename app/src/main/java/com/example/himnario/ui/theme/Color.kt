@@ -2,10 +2,19 @@ package com.example.himnario.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Paleta principal oscura + ámbar para lectura cómoda en iglesia/escenario
+val AmberPrimary = Color(0xFFFFB300)
+val AmberLight = Color(0xFFFFCA28)
+val AmberDark = Color(0xFFC79100)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val DarkBackground = Color(0xFF121212)
+val DarkSurface = Color(0xFF1E1E1E)
+val DarkSurfaceVariant = Color(0xFF2A2A2A)
+val DarkOnSurface = Color(0xFFF5F5F5)
+val DarkOnSurfaceVariant = Color(0xFFBDBDBD)
+
+val LightBackground = Color(0xFFFAF8F4)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSurfaceVariant = Color(0xFFF0ECE3)
+val LightOnSurface = Color(0xFF1C1B1A)
+val LightOnSurfaceVariant = Color(0xFF5A5650)

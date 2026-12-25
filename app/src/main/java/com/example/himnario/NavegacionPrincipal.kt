@@ -18,20 +18,17 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
         startDestination = Destinos.PANTALLA_BIENVENIDA
     ) {
         composable(Destinos.PANTALLA_BIENVENIDA) {
-            // --- COMENTARIO: Pantalla de inicio que ahora es interactiva ---
             SplashScreen(onNavigateToBuscador = {
-                // --- COMENTARIO: Navega al buscador. Se ha quitado el popUpTo para permitir volver atrás ---
                 navController.navigate(Destinos.PANTALLA_BUSCADOR)
             })
         }
 
         composable(Destinos.PANTALLA_BUSCADOR) {
-            // --- COMENTARIO: Pantalla principal de búsqueda de himnos ---
             BuscadorScreen(
                 onHimnoClick = { himnoId ->
                     navController.navigate(Destinos.detalle(himnoId))
                 },
-                onAddClick = { 
+                onAddClick = {
                     navController.navigate(Destinos.PANTALLA_AGREGAR)
                 }
             )
@@ -41,14 +38,27 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
             route = Destinos.PANTALLA_DETALLE,
             arguments = listOf(navArgument(Destinos.ARG_HIMNO_ID) { type = NavType.IntType })
         ) { backStackEntry ->
-            // --- COMENTARIO: Pantalla que muestra los detalles de un solo himno ---
             val himnoId = backStackEntry.arguments?.getInt(Destinos.ARG_HIMNO_ID) ?: 0
-            DetalleHimnoScreen(himnoId = himnoId)
+            DetalleHimnoScreen(
+                himnoId = himnoId,
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { navController.navigate(Destinos.editar(himnoId)) }
+            )
         }
 
         composable(Destinos.PANTALLA_AGREGAR) {
-            // --- COMENTARIO: Pantalla para añadir un nuevo himno a la base de datos ---
             AgregarHimnoScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Destinos.PANTALLA_EDITAR,
+            arguments = listOf(navArgument(Destinos.ARG_HIMNO_ID) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val himnoId = backStackEntry.arguments?.getInt(Destinos.ARG_HIMNO_ID) ?: 0
+            EditarHimnoScreen(
+                himnoId = himnoId,
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
     }
 }

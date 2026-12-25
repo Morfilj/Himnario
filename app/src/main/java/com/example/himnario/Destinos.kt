@@ -7,7 +7,9 @@ object Destinos {
 
     const val ARG_HIMNO_ID = "himnoId"
 
-    // Ruta para la pantalla de detalles
     const val PANTALLA_DETALLE = "detalle/{$ARG_HIMNO_ID}"
     fun detalle(himnoId: Int) = "detalle/$himnoId"
+
+    const val PANTALLA_EDITAR = "editar/{$ARG_HIMNO_ID}"
+    fun editar(himnoId: Int) = "editar/$himnoId"
 }

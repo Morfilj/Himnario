@@ -14,13 +14,24 @@ interface HimnoDao {
     fun obtenerTodos(): Flow<List<Himno>>
 
     @Query("SELECT * FROM himnos WHERE id = :id")
-    fun obtenerHimnoPorId(id: Int): Flow<Himno>
+    fun obtenerHimnoPorId(id: Int): Flow<Himno?>
 
-    @Query("SELECT * FROM himnos WHERE numero LIKE '%' || :busqueda || '%' OR titulo LIKE '%' || :busqueda || '%'")
+    @Query(
+        """
+        SELECT * FROM himnos
+        WHERE numero LIKE '%' || :busqueda || '%'
+           OR titulo LIKE '%' || :busqueda || '%'
+           OR letraConAcordes LIKE '%' || :busqueda || '%'
+        ORDER BY numero ASC
+        """
+    )
     fun buscarHimno(busqueda: String): Flow<List<Himno>>
 
     @Insert
     suspend fun insertarHimno(himno: Himno)
+
+    @Insert
+    suspend fun insertarTodos(himnos: List<Himno>)
 
     @Update
     suspend fun actualizarHimno(himno: Himno)

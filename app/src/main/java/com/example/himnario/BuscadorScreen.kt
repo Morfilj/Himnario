@@ -1,5 +1,10 @@
 package com.example.himnario
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,16 +24,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -38,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,13 +59,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BuscadorScreen(
     onHimnoClick: (Int) -> Unit,
     onAddClick: () -> Unit
 ) {
-    val application = LocalContext.current.applicationContext as HimnarioApp
+    val context = LocalContext.current
+    val application = context.applicationContext as HimnarioApp
     val viewModel: HimnarioViewModel = viewModel(
         factory = HimnarioViewModelFactory(application.database.himnoDao())
     )
@@ -61,6 +78,67 @@ fun BuscadorScreen(
     val himnos by viewModel.himnos.collectAsState()
 
     var himnoAEliminar by remember { mutableStateOf<Himno?>(null) }
+    var mostrarMenu by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val resultado = withContext(Dispatchers.IO) {
+                leerEImportarArchivo(
+                    context = context,
+                    uri = uri,
+                    siguienteNumero = (himnos.maxOfOrNull { it.numero } ?: 0) + 1
+                )
+            }
+            if (resultado.isSuccess) {
+                val importados = resultado.getOrDefault(emptyList())
+                if (importados.isEmpty()) {
+                    snackbarHostState.showSnackbar("El archivo no contiene himnos válidos.")
+                } else {
+                    viewModel.insertarTodos(importados) {
+                        scope.launch {
+                            val msg = if (importados.size == 1) {
+                                "Se importó \"${importados.first().titulo}\"."
+                            } else {
+                                "Se importaron ${importados.size} himnos."
+                            }
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    }
+                }
+            } else {
+                snackbarHostState.showSnackbar("No se pudo leer el archivo.")
+            }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val json = HimnoIoUtils.exportToJson(himnos)
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.bufferedWriter().use { it.write(json) }
+                    }
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            snackbarHostState.showSnackbar(
+                if (ok) "Backup exportado (${himnos.size} himnos)."
+                else "No se pudo exportar el archivo."
+            )
+        }
+    }
 
     if (himnoAEliminar != null) {
         val himno = himnoAEliminar!!
@@ -81,40 +159,81 @@ fun BuscadorScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TextField(
-                value = textoBusqueda,
-                onValueChange = viewModel::onTextoBusquedaCambiado,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = { Text("Buscar por número, título o letra...") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    if (textoBusqueda.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onTextoBusquedaCambiado("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Limpiar búsqueda"
-                            )
+                    .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextField(
+                    value = textoBusqueda,
+                    onValueChange = viewModel::onTextoBusquedaCambiado,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Buscar por número, título o letra...") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null
+                        )
+                    },
+                    trailingIcon = {
+                        if (textoBusqueda.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onTextoBusquedaCambiado("") }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Limpiar búsqueda"
+                                )
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    )
                 )
-            )
+
+                Box {
+                    IconButton(onClick = { mostrarMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Opciones de himnario"
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = mostrarMenu,
+                        onDismissRequest = { mostrarMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Importar JSON / ChordPro") },
+                            leadingIcon = {
+                                Icon(Icons.Default.FileUpload, contentDescription = null)
+                            },
+                            onClick = {
+                                mostrarMenu = false
+                                importLauncher.launch(arrayOf("*/*"))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Exportar backup JSON") },
+                            leadingIcon = {
+                                Icon(Icons.Default.FileDownload, contentDescription = null)
+                            },
+                            enabled = himnos.isNotEmpty(),
+                            onClick = {
+                                mostrarMenu = false
+                                exportLauncher.launch("himnario_backup.json")
+                            }
+                        )
+                    }
+                }
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -136,7 +255,7 @@ fun BuscadorScreen(
             ) {
                 Text(
                     text = if (textoBusqueda.isBlank()) {
-                        "Aún no hay himnos. Toca + para agregar uno."
+                        "Aún no hay himnos. Toca + para agregar uno o importa un archivo desde el menú ⋮."
                     } else {
                         "No se encontraron himnos para \"$textoBusqueda\"."
                     },
@@ -162,6 +281,50 @@ fun BuscadorScreen(
             }
         }
     }
+}
+
+private fun leerEImportarArchivo(
+    context: Context,
+    uri: Uri,
+    siguienteNumero: Int
+): Result<List<Himno>> {
+    return runCatching {
+        val fileName = obtenerNombreArchivo(context, uri)
+        val contenido = context.contentResolver.openInputStream(uri)?.use { stream ->
+            stream.bufferedReader().use { it.readText() }
+        } ?: error("No se pudo abrir el archivo")
+
+        val isJsonByExtension = fileName.endsWith(".json", ignoreCase = true)
+        val trimmed = contenido.trim()
+
+        if (isJsonByExtension || trimmed.startsWith("[")) {
+            HimnoIoUtils.parseJson(contenido)
+        } else {
+            // Intentar JSON si es un objeto único; si no, tratar como ChordPro / texto con acordes
+            val jsonTry = if (trimmed.startsWith("{")) {
+                runCatching { HimnoIoUtils.parseJson(contenido) }.getOrNull()
+            } else null
+
+            if (!jsonTry.isNullOrEmpty()) {
+                jsonTry
+            } else {
+                val tituloBase = fileName.substringBeforeLast(".").ifBlank { "Himno importado" }
+                val himno = HimnoIoUtils.parseChordPro(
+                    content = contenido,
+                    fallbackTitle = tituloBase,
+                    fallbackNumber = siguienteNumero
+                )
+                if (himno.letraConAcordes.isBlank()) emptyList() else listOf(himno)
+            }
+        }
+    }
+}
+
+private fun obtenerNombreArchivo(context: Context, uri: Uri): String {
+    return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+    } ?: ""
 }
 
 @OptIn(ExperimentalFoundationApi::class)

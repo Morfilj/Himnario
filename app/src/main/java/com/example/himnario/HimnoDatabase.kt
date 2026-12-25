@@ -1,6 +1,7 @@
 package com.example.himnario
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -16,48 +17,19 @@ abstract class HimnoDatabase : RoomDatabase() {
     abstract fun himnoDao(): HimnoDao
 
     companion object {
+        private const val TAG = "HimnoDatabase"
+        private const val SEED_ASSET_FILE = "himnos.json"
+
         @Volatile
         private var INSTANCE: HimnoDatabase? = null
 
         private val databaseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        private val himnosIniciales = listOf(
-            Himno(
-                numero = 1,
-                titulo = "TE LOAMOS OH DIOS",
-                letraConAcordes = "[G]Te loamos, oh, [C]Dios,\ncon [G]una voz u[D]nida...",
-                tono = "G"
-            ),
-            Himno(
-                numero = 2,
-                titulo = "SANTO, SANTO, SANTO",
-                letraConAcordes = "[C]Santo, Santo, [F]Santo, Señor Om[C]nipotente...",
-                tono = "C"
-            ),
-            Himno(
-                numero = 3,
-                titulo = "CUÁN GRANDE ES ÉL",
-                letraConAcordes = "[A]Señor, mi Dios, al con[D]templar los [A]cielos...",
-                tono = "A"
-            ),
-            Himno(
-                numero = 4,
-                titulo = "GRANDE ES TU FIDELIDAD",
-                letraConAcordes = "[C]Oh, Dios e[F]terno, tu mi[C]sericordia...",
-                tono = "C"
-            ),
-            Himno(
-                numero = 5,
-                titulo = "QUIERO LLENAR TU TRONO",
-                letraConAcordes = "[C]Quiero llenar tu [G]trono de a[Am]labanza...",
-                tono = "C"
-            )
-        )
-
         fun getDatabase(context: Context): HimnoDatabase {
+            val appContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
-                    context.applicationContext,
+                    appContext,
                     HimnoDatabase::class.java,
                     "himno_database"
                 )
@@ -65,7 +37,10 @@ abstract class HimnoDatabase : RoomDatabase() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
                             databaseScope.launch {
-                                INSTANCE?.himnoDao()?.insertarTodos(himnosIniciales)
+                                val iniciales = cargarHimnosDesdeAssets(appContext)
+                                if (iniciales.isNotEmpty()) {
+                                    INSTANCE?.himnoDao()?.insertarTodos(iniciales)
+                                }
                             }
                         }
                     })
@@ -75,6 +50,16 @@ abstract class HimnoDatabase : RoomDatabase() {
                     .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+
+        private fun cargarHimnosDesdeAssets(context: Context): List<Himno> {
+            return try {
+                val jsonText = context.assets.open(SEED_ASSET_FILE).bufferedReader().use { it.readText() }
+                HimnoIoUtils.parseJson(jsonText)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error al cargar $SEED_ASSET_FILE", e)
+                emptyList()
             }
         }
     }

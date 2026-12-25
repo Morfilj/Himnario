@@ -1,0 +1,32 @@
+[
+  {
+    "numero": 1,
+    "titulo": "TE LOAMOS OH DIOS",
+    "tono": "G",
+    "letraConAcordes": "[G]Te loamos, oh, [C]Dios,\ncon [G]una voz u[D]nida..."
+  },
+  {
+    "numero": 2,
+    "titulo": "SANTO, SANTO, SANTO",
+    "tono": "C",
+    "letraConAcordes": "[C]Santo, Santo, [F]Santo, Señor Om[C]nipotente..."
+  },
+  {
+    "numero": 3,
+    "titulo": "CUÁN GRANDE ES ÉL",
+    "tono": "A",
+    "letraConAcordes": "[A]Señor, mi Dios, al con[D]templar los [A]cielos..."
+  },
+  {
+    "numero": 4,
+    "titulo": "GRANDE ES TU FIDELIDAD",
+    "tono": "C",
+    "letraConAcordes": "[C]Oh, Dios e[F]terno, tu mi[C]sericordia..."
+  },
+  {
+    "numero": 5,
+    "titulo": "QUIERO LLENAR TU TRONO",
+    "tono": "C",
+    "letraConAcordes": "[C]Quiero llenar tu [G]trono de a[Am]labanza..."
+  }
+]

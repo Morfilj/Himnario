@@ -50,6 +50,17 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         }
     }
 
+    fun insertarTodos(himnos: List<Himno>, onComplete: () -> Unit = {}) {
+        if (himnos.isEmpty()) {
+            onComplete()
+            return
+        }
+        viewModelScope.launch {
+            dao.insertarTodos(himnos)
+            onComplete()
+        }
+    }
+
     fun actualizarHimno(himno: Himno, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             dao.actualizarHimno(himno)

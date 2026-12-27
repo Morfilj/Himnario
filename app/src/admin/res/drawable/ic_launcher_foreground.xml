@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cubierta oscura del himnario abierto (alto contraste sobre fondo ámbar) -->
+    <path
+        android:fillColor="#161616"
+        android:pathData="M26,41 C26,38.8 27.8,37 30,37 L48,37 C51,37 53,38.5 54,40.5 C55,38.5 57,37 60,37 L78,37 C80.2,37 82,38.8 82,41 L82,69 C82,71.2 80.2,73 78,73 L59,73 C56.5,73 55,74.2 54,75.8 C53,74.2 51.5,73 49,73 L30,73 C27.8,73 26,71.2 26,69 Z" />
+
+    <!-- Páginas abiertas (gris carbón suave) -->
+    <path
+        android:fillColor="#262626"
+        android:pathData="M30,40 L48,40 C50.5,40 52.5,41.6 52.5,44 L52.5,69.5 C51.2,68.6 49.6,68 47.8,68 L30,68 Z" />
+    <path
+        android:fillColor="#2E2E2E"
+        android:pathData="M78,40 L60,40 C57.5,40 55.5,41.6 55.5,44 L55.5,69.5 C56.8,68.6 58.4,68 60.2,68 L78,68 Z" />
+
+    <!-- Líneas ámbar sutiles -->
+    <path
+        android:fillColor="#99FFB300"
+        android:pathData="M34,47h14v2.2h-14z M34,52.5h14v2.2h-14z M34,58h10v2.2h-10z" />
+    <path
+        android:fillColor="#99FFB300"
+        android:pathData="M60,47h14v2.2h-14z M60,52.5h14v2.2h-14z M60,58h10v2.2h-10z" />
+
+    <!-- Nota musical central blanca cálida -->
+    <path
+        android:fillColor="#FFF8E1"
+        android:pathData="M56.5,28 L56.5,48.8 C55.3,48 53.7,47.6 51.9,48 C49.3,48.5 47.5,50.6 47.9,52.7 C48.3,54.8 50.8,56.1 53.4,55.6 C55.8,55.1 57.5,53.3 57.5,51.4 L57.5,33 L65.5,30.6 L65.5,26.5 Z" />
+
+    <!-- Insignia de Admin (lápiz de edición en círculo oscuro con borde blanco) -->
+    <path
+        android:fillColor="#FFF8E1"
+        android:pathData="M74,58a13.5,13.5 0 1,0 0.01,0z" />
+    <path
+        android:fillColor="#161616"
+        android:pathData="M74,60a11.5,11.5 0 1,0 0.01,0z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M68,77.5 L71.2,77.5 L79.3,69.4 L76.1,66.2 L68,74.3 Z M80.8,67.9 C81.1,67.6 81.1,67 80.8,66.7 L78.8,64.7 C78.5,64.4 77.9,64.4 77.6,64.7 L76.6,65.7 L79.8,68.9 Z" />
+</vector>

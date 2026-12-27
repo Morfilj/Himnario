@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
@@ -56,14 +57,36 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         }
     }
 
-    fun insertarTodos(himnos: List<Himno>, onComplete: () -> Unit = {}) {
+    fun importarSinDuplicados(
+        himnos: List<Himno>,
+        onComplete: (agregados: Int, omitidos: Int) -> Unit = { _, _ -> }
+    ) {
         if (himnos.isEmpty()) {
-            onComplete()
+            onComplete(0, 0)
             return
         }
         viewModelScope.launch {
-            dao.insertarTodos(himnos)
-            onComplete()
+            val existentes = dao.obtenerTodos().first()
+            val titulosExistentes = existentes
+                .map { claveTitulo(it.titulo) }
+                .toMutableSet()
+
+            val nuevos = mutableListOf<Himno>()
+            var omitidos = 0
+
+            for (himno in himnos) {
+                val clave = claveTitulo(himno.titulo)
+                if (clave.isNotEmpty() && titulosExistentes.add(clave)) {
+                    nuevos.add(himno)
+                } else {
+                    omitidos += 1
+                }
+            }
+
+            if (nuevos.isNotEmpty()) {
+                dao.insertarTodos(nuevos)
+            }
+            onComplete(nuevos.size, omitidos)
         }
     }
 
@@ -90,6 +113,12 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         val sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD)
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
         return sinAcentos.lowercase()
+    }
+
+    private fun claveTitulo(titulo: String): String {
+        return normalizarTexto(titulo)
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
     }
 }
 

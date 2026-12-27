@@ -104,12 +104,17 @@ fun BuscadorScreen(
                 if (importados.isEmpty()) {
                     snackbarHostState.showSnackbar("El archivo no contiene himnos válidos.")
                 } else {
-                    viewModel.insertarTodos(importados) {
+                    viewModel.importarSinDuplicados(importados) { agregados, omitidos ->
                         scope.launch {
-                            val msg = if (importados.size == 1) {
-                                "Se importó \"${importados.first().titulo}\"."
-                            } else {
-                                "Se importaron ${importados.size} himnos."
+                            val msg = when {
+                                agregados == 0 ->
+                                    "Todos los himnos ya existían ($omitidos omitidos)."
+                                agregados == 1 && omitidos == 0 ->
+                                    "Se importó \"${importados.first().titulo}\"."
+                                omitidos == 0 ->
+                                    "Se importaron $agregados himnos."
+                                else ->
+                                    "Se importaron $agregados himnos ($omitidos ya existían)."
                             }
                             snackbarHostState.showSnackbar(msg)
                         }

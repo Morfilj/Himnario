@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -87,9 +88,21 @@ fun BuscadorScreen(
     var himnoAEliminar by remember { mutableStateOf<Himno?>(null) }
     var mostrarMenu by remember { mutableStateOf(false) }
     var confirmarEliminarTodos by remember { mutableStateOf(false) }
+    var mostrarDialogoPublicar by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    AdminPublishDialog(
+        visible = mostrarDialogoPublicar,
+        himnos = himnos,
+        onDismiss = { mostrarDialogoPublicar = false },
+        onResult = { mensaje ->
+            scope.launch {
+                snackbarHostState.showSnackbar(mensaje)
+            }
+        }
+    )
 
     // Comprobación automática y silenciosa al abrir (solo avisa si hubo nuevos cambios)
     LaunchedEffect(Unit) {
@@ -293,6 +306,21 @@ fun BuscadorScreen(
                                 }
                             )
                             if (FlavorConfig.IS_ADMIN) {
+                                DropdownMenuItem(
+                                    text = { Text("Publicar en GitHub") },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.CloudUpload,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    },
+                                    enabled = himnos.isNotEmpty(),
+                                    onClick = {
+                                        mostrarMenu = false
+                                        mostrarDialogoPublicar = true
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Importar JSON / ChordPro") },
                                     leadingIcon = {

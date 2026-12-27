@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/v1.2/app-publico-release.apk",
+  "versionCode": 4,
+  "versionName": "1.3",
+  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/v1.3/app-publico-release.apk",
   "adminApkUrl": "",
-  "notas": "• Comprobación de actualizaciones instantánea y sin caché\n• Muestra la versión instalada en el menú ⋮\n• Barra de búsqueda y tarjetas más compactas\n• Tamaño de letra guardado y zoom con pellizco"
+  "notas": "• actualizacion en el icono de la app"
 }

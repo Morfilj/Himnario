@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/1.1/app-publico-release.apk",
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/v1.2/app-publico-release.apk",
   "adminApkUrl": "",
-  "notas": "• Barra de búsqueda más compacta\n• Tarjetas de himnos más pequeñas\n• Tamaño de letra guardado automáticamente\n• Zoom con pellizco (dos dedos) en la letra"
+  "notas": "• Comprobación de actualizaciones instantánea y sin caché\n• Muestra la versión instalada en el menú ⋮\n• Barra de búsqueda y tarjetas más compactas\n• Tamaño de letra guardado y zoom con pellizco"
 }

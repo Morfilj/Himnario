@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "numero": 1,
+    "titulo": "TE LOAMOS, OH DIOS",
+    "tono": "G",
+    "letraConAcordes": "1Te lo[G]amos, oh Dios, con unánime voz\nPorque en Cristo, tu Hijo, nos diste perd[D]ón.\n\nCORO\nAle[G]luya Te alabamos, cuán grande es tu am[D]or\nAlel[G]uya  Te adoramos, bend[C]ito Señ[G]or.\n\n2 Te loamos, Jesús, quien tu trono de luz\nHas dejado por darnos salud en la cruz.\n\n3 Te damos loor, Santo Consolador,\nQue nos llenas de gozo y santo valor,\n\n4 Unidos load a la gran Trinidad,\nQue es la fuente de gracia, virtud y verdad.",
+    "esFavorito": false,
+    "revisado": true
+  },
+  {
+    "numero": 2,
+    "titulo": "SANTO, SANTO, SANTO",
+    "tono": "C",
+    "letraConAcordes": "1 ¡S[C]anto! ¡[G\/B]Santo! ¡[Am]San   [Am\/G]to!  Señ[F]or Omnipoten[C]te, \n[C]Siempre el [G\/B]labio [Am]mí   [G]o [F]loores [D]te da[C]rá;\n¡S[C]anto! ¡S[G\/B]anto! ¡[Am]San [Am\/G]to! te ad[F]oro reveren[C]te,     \nD[Am]ios en [C\/E]tres Pers[F]o----n[Am7]as, ben[Dm]dita T[G]rinid[C]ad.\n\n2 ¡Santo, Santo, Santo! En numeroso coro,\nSantos escogidos te adoran sin cesar\nDe alegría llenos, y sus coronas de oro\nRinden ante el trono y el cristalino mar.\n\n3 ¡Santo, Santo, Santo! la inmensa\nMuchedumbre\nDe ángeles que cumplen tu santa voluntad\nAnte ti se postra bañada de tu lumbre,\nAnte ti que has sido que eres y serás.\n\n4 ¡Santo, Santo, Santo! Por más que estés\nvelado\nE imposible sea tu gloria contemplar,\nSanto Tú eres solo, y nada hay a tu lado.\nEn poder perfecto, pureza y caridad.\n\n5 ¡Santo, Santo, Santo! La gloria de tu nombre\nVemos en tus obras en cielo, tierra y mar,\n¡Santo, Santo, Santo! te adorará todo hombre,\nDios en tres personas, bendita Trinidad.",
+    "esFavorito": false,
+    "revisado": true
+  },
+  {
+    "numero": 3,
+    "titulo": "CUAN GRANDE ES EL",
+    "tono": "A",
+    "letraConAcordes": "1 S[A]eñor, mi Dios, al contemplar los c[D]ielos,     \nEl firmam[A]ento y l[E]as estrellas m[A]il,    \nAl oír tu v[A]oz en los potentes tr[D]uenos,         \nY ver brill[A]ar el s[E]ol en su cen[A]it.     \n\nCORO\nMi coraz[A]ón ent[D]ona la canc[A]ión,     \nCuán grande es [E]El, cuán grande es [A]El\n\n2 Al recorrer los montes y los valles\nY verlas bellas flores al pasar,\nAl escuchar el canto de las aves\nY el murmurar del claro manantial.\n\n3 Cuando recuerdo del amor divino\nQue desde el cielo at Salvador envió,\nAquel Jesús que por salvarme vino\nY en una cruz sufrió por ml y murió.\n\n4 Cuando el Señor me llame a su presencia,\nAl dulce hogar, at cielo de esplendor,\nLe adoraré cantando la grandeza\nDe su poder y su infinito amor.",
+    "esFavorito": false,
+    "revisado": true
+  }
+]

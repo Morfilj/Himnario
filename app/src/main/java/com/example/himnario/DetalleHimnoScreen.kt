@@ -436,47 +436,39 @@ private fun ToolbarPill(
 private val SECTION_LABEL_REGEX = Regex("^(coro|estrofa|verso|puente|intro|final|pre-coro|precoro)\\b.*", RegexOption.IGNORE_CASE)
 private val VERSE_NUMBER_REGEX = Regex("^(\\d+[.)]?\\s+)")
 
-private fun buildAlignedChordAndLyric(segments: List<ChordSegment>): Pair<String, String> {
-    val chordBuilder = StringBuilder()
-    val lyricBuilder = StringBuilder()
-
-    for (segment in segments) {
-        val chord = segment.chord
-        if (!chord.isNullOrBlank()) {
-            // Si el acorde anterior aún no termina, agregar un espacio mínimo
-            if (chordBuilder.length > lyricBuilder.length) {
-                val gap = chordBuilder.length - lyricBuilder.length + 1
-                repeat(gap) { lyricBuilder.append(' ') }
-            }
-            while (chordBuilder.length < lyricBuilder.length) {
-                chordBuilder.append(' ')
-            }
-            chordBuilder.append(chord)
+private fun buildChunkChordLine(chunk: WordChordChunk): String {
+    if (chunk.chords.isEmpty()) return ""
+    val builder = StringBuilder()
+    for (c in chunk.chords) {
+        while (builder.length < c.lyricIndex) {
+            builder.append(' ')
         }
-        lyricBuilder.append(segment.lyric)
+        if (builder.length > c.lyricIndex && builder.isNotEmpty() && builder.last() != ' ') {
+            builder.append(' ')
+        }
+        builder.append(c.chord)
     }
-
-    return chordBuilder.toString().trimEnd() to lyricBuilder.toString()
+    return builder.toString()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChordLine(
     line: String,
     showChords: Boolean,
     fontSizeSp: Float
 ) {
-    val segments = remember(line) { ChordUtils.parseLine(line) }
-    val lineHasChords = showChords && segments.any { !it.chord.isNullOrBlank() }
+    val (plainLyric, placedChords) = remember(line) { ChordUtils.parsePlacedChords(line) }
+    val lineHasChords = showChords && placedChords.isNotEmpty()
     val primaryColor = MaterialTheme.colorScheme.primary
     val onBackgroundColor = MaterialTheme.colorScheme.onBackground
 
     if (!lineHasChords) {
-        val plainText = remember(segments) { segments.joinToString("") { it.lyric } }
-        val isSectionHeader = remember(plainText) {
-            SECTION_LABEL_REGEX.matches(plainText.trim())
+        val isSectionHeader = remember(plainLyric) {
+            SECTION_LABEL_REGEX.matches(plainLyric.trim())
         }
-        val annotated = remember(plainText, isSectionHeader, primaryColor, onBackgroundColor) {
-            buildAnnotatedLyric(plainText, isSectionHeader, primaryColor, onBackgroundColor)
+        val annotated = remember(plainLyric, isSectionHeader, primaryColor, onBackgroundColor) {
+            buildAnnotatedLyric(plainLyric, isSectionHeader, primaryColor, onBackgroundColor)
         }
         Text(
             text = annotated,
@@ -488,27 +480,44 @@ private fun ChordLine(
         return
     }
 
-    val (chordText, lyricText) = remember(segments) { buildAlignedChordAndLyric(segments) }
-    val annotatedLyric = remember(lyricText, primaryColor, onBackgroundColor) {
-        buildAnnotatedLyric(lyricText, false, primaryColor, onBackgroundColor)
-    }
+    val wordChunks = remember(line) { ChordUtils.splitIntoWordChunks(line) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = chordText,
-            fontSize = fontSizeSp.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = primaryColor,
-            lineHeight = (fontSizeSp * 1.15f).sp,
-            softWrap = false
-        )
-        Text(
-            text = annotatedLyric,
-            fontSize = fontSizeSp.sp,
-            fontFamily = FontFamily.Monospace,
-            lineHeight = (fontSizeSp * 1.32f).sp
-        )
+    // Cada palabra completa lleva su propia línea de acordes en monoespaciado.
+    // Así: nunca se parten palabras Y si una palabra baja de renglón, su acorde baja con ella.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        wordChunks.forEachIndexed { index, chunk ->
+            val chordText = remember(chunk) { buildChunkChordLine(chunk) }
+            val annotatedLyric = remember(chunk.lyric, index, primaryColor, onBackgroundColor) {
+                buildAnnotatedLyric(
+                    text = chunk.lyric,
+                    isSectionHeader = false,
+                    accentColor = primaryColor,
+                    baseColor = onBackgroundColor,
+                    highlightVerseNumber = (index == 0)
+                )
+            }
+            Column {
+                Text(
+                    text = chordText,
+                    fontSize = fontSizeSp.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = primaryColor,
+                    lineHeight = (fontSizeSp * 1.15f).sp,
+                    softWrap = false
+                )
+                Text(
+                    text = annotatedLyric,
+                    fontSize = fontSizeSp.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = (fontSizeSp * 1.32f).sp,
+                    softWrap = false
+                )
+            }
+        }
     }
 }
 
@@ -516,7 +525,8 @@ private fun buildAnnotatedLyric(
     text: String,
     isSectionHeader: Boolean,
     accentColor: androidx.compose.ui.graphics.Color,
-    baseColor: androidx.compose.ui.graphics.Color
+    baseColor: androidx.compose.ui.graphics.Color,
+    highlightVerseNumber: Boolean = true
 ) = buildAnnotatedString {
     if (isSectionHeader) {
         pushStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Bold))
@@ -524,7 +534,7 @@ private fun buildAnnotatedLyric(
         pop()
         return@buildAnnotatedString
     }
-    val verseMatch = VERSE_NUMBER_REGEX.find(text)
+    val verseMatch = if (highlightVerseNumber) VERSE_NUMBER_REGEX.find(text) else null
     if (verseMatch != null && verseMatch.range.first == 0) {
         pushStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Bold))
         append(verseMatch.value)

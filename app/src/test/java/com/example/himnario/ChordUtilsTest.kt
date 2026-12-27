@@ -61,4 +61,38 @@ class ChordUtilsTest {
         assertFalse(ChordUtils.prefersFlats("G"))
         assertFalse(ChordUtils.prefersFlats("C"))
     }
+
+    @Test
+    fun splitIntoWordChunks_keepsWholeWordsAndAttachedChords() {
+        val chunks = ChordUtils.splitIntoWordChunks("[G]Sublime gra[C]cia")
+        assertEquals(2, chunks.size)
+        assertEquals("Sublime ", chunks[0].lyric)
+        assertEquals(listOf(PlacedChord("G", 0)), chunks[0].chords)
+        assertEquals(0, chunks[0].startChordIndex)
+
+        assertEquals("gracia", chunks[1].lyric)
+        assertEquals(listOf(PlacedChord("C", 3)), chunks[1].chords)
+        assertEquals(1, chunks[1].startChordIndex)
+    }
+
+    @Test
+    fun moveChordInLine_nudgesRightAndLeftByOneCharacter() {
+        val line = "1 [G]Señor"
+        val movedRight = ChordUtils.moveChordInLine(line, 0, +1)
+        assertEquals("1 S[G]eñor", movedRight)
+        val movedLeft = ChordUtils.moveChordInLine(movedRight, 0, -2)
+        assertEquals("1[G] Señor", movedLeft)
+    }
+
+    @Test
+    fun moveChordInLine_clampsAtLineBounds() {
+        assertEquals("[G]Hola", ChordUtils.moveChordInLine("[G]Hola", 0, -5))
+        assertEquals("Hola[G]", ChordUtils.moveChordInLine("Ho[G]la", 0, +10))
+    }
+
+    @Test
+    fun removeChordInLine_removesOnlyTargetChord() {
+        val line = "[G]Sublime [C]gracia [D]fiel"
+        assertEquals("[G]Sublime gracia [D]fiel", ChordUtils.removeChordInLine(line, 1))
+    }
 }

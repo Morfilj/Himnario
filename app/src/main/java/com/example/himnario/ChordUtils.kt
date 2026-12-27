@@ -98,6 +98,159 @@ object ChordUtils {
         return key.contains("b") || key in setOf("F", "Dm", "Gm", "Cm", "Fm", "Bbm", "Ebm")
     }
 
+    /**
+     * Separa una línea ChordPro en la letra sin corchetes y la lista de acordes con su columna exacta.
+     */
+    fun parsePlacedChords(line: String): Pair<String, List<PlacedChord>> {
+        val lyricBuilder = StringBuilder()
+        val chords = mutableListOf<PlacedChord>()
+        var cursor = 0
+
+        for (match in CHORD_TOKEN_REGEX.findAll(line)) {
+            if (match.range.first > cursor) {
+                lyricBuilder.append(line.substring(cursor, match.range.first))
+            }
+            val chord = match.groupValues[1].trim()
+            if (chord.isNotEmpty()) {
+                chords.add(PlacedChord(chord = chord, lyricIndex = lyricBuilder.length))
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < line.length) {
+            lyricBuilder.append(line.substring(cursor))
+        }
+
+        return lyricBuilder.toString() to chords
+    }
+
+    /**
+     * Reconstruye una línea ChordPro a partir de la letra plana y la lista de acordes con posición.
+     */
+    fun buildChordProLine(lyric: String, chords: List<PlacedChord>): String {
+        if (chords.isEmpty()) return lyric
+
+        val maxPos = chords.maxOf { it.lyricIndex }.coerceAtLeast(0)
+        val builder = StringBuilder(lyric)
+        while (builder.length < maxPos) {
+            builder.append(' ')
+        }
+
+        // Insertar de derecha a izquierda preservando el orden relativo si comparten posición
+        val indexed = chords.withIndex()
+            .sortedWith(compareByDescending<IndexedValue<PlacedChord>> { it.value.lyricIndex }
+                .thenByDescending { it.index })
+
+        for (item in indexed) {
+            val pos = item.value.lyricIndex.coerceIn(0, builder.length)
+            builder.insert(pos, "[${item.value.chord}]")
+        }
+
+        return builder.toString()
+    }
+
+    /**
+     * Agrupa una línea en palabras completas (cada palabra con su espacio final)
+     * junto con los acordes que pertenecen a esa palabra.
+     * Así, si una palabra baja al siguiente renglón, su acorde baja con ella.
+     */
+    fun splitIntoWordChunks(line: String): List<WordChordChunk> {
+        val (lyric, chords) = parsePlacedChords(line)
+        if (lyric.isEmpty() && chords.isEmpty()) return emptyList()
+
+        // Rangos [start, end) de cada palabra + sus espacios posteriores (y espacios iniciales si los hay)
+        val ranges = mutableListOf<IntRange>()
+        var i = 0
+        while (i < lyric.length) {
+            val start = i
+            while (i < lyric.length && lyric[i].isWhitespace()) i++
+            while (i < lyric.length && !lyric[i].isWhitespace()) i++
+            while (i < lyric.length && lyric[i].isWhitespace()) i++
+            ranges.add(start until i)
+        }
+
+        if (ranges.isEmpty()) {
+            // Línea con acordes pero sin letra
+            val maxLen = (chords.maxOfOrNull { it.lyricIndex + it.chord.length } ?: 0).coerceAtLeast(1)
+            return listOf(
+                WordChordChunk(
+                    lyric = " ".repeat(maxLen),
+                    chords = chords,
+                    startChordIndex = 0
+                )
+            )
+        }
+
+        val chunks = mutableListOf<WordChordChunk>()
+        var chordPtr = 0
+
+        for (rangeIndex in ranges.indices) {
+            val range = ranges[rangeIndex]
+            val isLast = rangeIndex == ranges.lastIndex
+            val chunkLyric = lyric.substring(range.first, range.last + 1)
+            val startChordIdx = chordPtr
+            val chunkChords = mutableListOf<PlacedChord>()
+
+            while (chordPtr < chords.size) {
+                val c = chords[chordPtr]
+                val belongsHere = if (isLast) {
+                    c.lyricIndex >= range.first
+                } else {
+                    c.lyricIndex in range.first..range.last
+                }
+                if (belongsHere) {
+                    chunkChords.add(
+                        PlacedChord(
+                            chord = c.chord,
+                            lyricIndex = (c.lyricIndex - range.first).coerceAtLeast(0)
+                        )
+                    )
+                    chordPtr++
+                } else {
+                    break
+                }
+            }
+
+            chunks.add(
+                WordChordChunk(
+                    lyric = chunkLyric,
+                    chords = chunkChords,
+                    startChordIndex = startChordIdx
+                )
+            )
+        }
+
+        return chunks
+    }
+
+    /**
+     * Mueve el acorde en la posición `chordIndex` una cantidad `delta` de caracteres
+     * (-1 izquierda, +1 derecha) dentro de la línea ChordPro.
+     */
+    fun moveChordInLine(line: String, chordIndex: Int, delta: Int): String {
+        val (lyric, chords) = parsePlacedChords(line)
+        if (chordIndex !in chords.indices || delta == 0) return line
+
+        val target = chords[chordIndex]
+        val newIndex = (target.lyricIndex + delta).coerceIn(0, lyric.length)
+        if (newIndex == target.lyricIndex) return line
+
+        val updated = chords.toMutableList()
+        updated[chordIndex] = target.copy(lyricIndex = newIndex)
+        return buildChordProLine(lyric, updated)
+    }
+
+    /**
+     * Elimina el acorde en la posición `chordIndex` dentro de la línea ChordPro.
+     */
+    fun removeChordInLine(line: String, chordIndex: Int): String {
+        val (lyric, chords) = parsePlacedChords(line)
+        if (chordIndex !in chords.indices) return line
+
+        val updated = chords.toMutableList()
+        updated.removeAt(chordIndex)
+        return buildChordProLine(lyric, updated)
+    }
+
     private fun transposeSinglePart(part: String, semitones: Int, useFlats: Boolean): String {
         val match = SINGLE_CHORD_REGEX.matchEntire(part) ?: return part
         val root = match.groupValues[1]

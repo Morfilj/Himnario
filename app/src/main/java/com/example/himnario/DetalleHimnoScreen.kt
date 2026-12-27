@@ -9,8 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +109,12 @@ fun DetalleHimnoScreen(
     var semitonos by remember(himnoId, initialOffset) { mutableIntStateOf(initialOffset) }
     var mostrarAcordes by remember { mutableStateOf(true) }
     var usarNotacionLatina by remember { mutableStateOf(NotationPrefs.isLatin(context)) }
-    var tamanoFuente by remember { mutableFloatStateOf(14.5f) }
+    var tamanoFuente by remember { mutableFloatStateOf(NotationPrefs.getFontSize(context)) }
+    val actualizarTamanoFuente: (Float) -> Unit = { nuevo ->
+        val clamped = nuevo.coerceIn(11f, 26f)
+        tamanoFuente = clamped
+        NotationPrefs.setFontSize(context, clamped)
+    }
     var cargaFinalizada by remember { mutableStateOf(false) }
 
     var menuTonoAbierto by remember { mutableStateOf(false) }
@@ -385,7 +393,7 @@ fun DetalleHimnoScreen(
                                             }
                                             Slider(
                                                 value = tamanoFuente,
-                                                onValueChange = { tamanoFuente = it },
+                                                onValueChange = { actualizarTamanoFuente(it) },
                                                 valueRange = 11f..26f
                                             )
                                             Row(
@@ -393,13 +401,15 @@ fun DetalleHimnoScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 TextButton(onClick = {
-                                                    tamanoFuente = (tamanoFuente - 1.5f).coerceAtLeast(11f)
+                                                    actualizarTamanoFuente(tamanoFuente - 1.5f)
                                                 }) { Text("A-") }
-                                                TextButton(onClick = { tamanoFuente = 14.5f }) {
+                                                TextButton(onClick = {
+                                                    actualizarTamanoFuente(NotationPrefs.DEFAULT_FONT_SIZE)
+                                                }) {
                                                     Text("Normal")
                                                 }
                                                 TextButton(onClick = {
-                                                    tamanoFuente = (tamanoFuente + 1.5f).coerceAtMost(26f)
+                                                    actualizarTamanoFuente(tamanoFuente + 1.5f)
                                                 }) { Text("A+") }
                                             }
                                         }
@@ -532,6 +542,20 @@ fun DetalleHimnoScreen(
                 .fillMaxSize()
                 .background(if (modoEscenario) Color.Black else MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        do {
+                            val event = awaitPointerEvent()
+                            if (event.changes.size >= 2) {
+                                val zoom = event.calculateZoom()
+                                if (zoom != 1f) {
+                                    actualizarTamanoFuente(tamanoFuente * zoom)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        } while (event.changes.any { it.pressed })
+                    }
+                }
                 .clickable(
                     enabled = modoEscenario,
                     indication = null,

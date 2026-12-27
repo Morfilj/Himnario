@@ -95,6 +95,8 @@ fun PresentacionScreen(
 object NotationPrefs {
     private const val PREFS_NAME = "himnario_prefs"
     private const val KEY_USE_LATIN = "use_latin_notation"
+    private const val KEY_FONT_SIZE = "reader_font_size_sp"
+    const val DEFAULT_FONT_SIZE = 14.5f
 
     fun isLatin(context: Context): Boolean {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -105,6 +107,19 @@ object NotationPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_USE_LATIN, useLatin)
+            .apply()
+    }
+
+    fun getFontSize(context: Context): Float {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getFloat(KEY_FONT_SIZE, DEFAULT_FONT_SIZE)
+            .coerceIn(11f, 26f)
+    }
+
+    fun setFontSize(context: Context, sizeSp: Float) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat(KEY_FONT_SIZE, sizeSp.coerceIn(11f, 26f))
             .apply()
     }
 }

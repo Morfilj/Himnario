@@ -29,7 +29,9 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
                     navController.navigate(Destinos.detalle(himnoId))
                 },
                 onAddClick = {
-                    navController.navigate(Destinos.PANTALLA_AGREGAR)
+                    if (FlavorConfig.IS_ADMIN) {
+                        navController.navigate(Destinos.PANTALLA_AGREGAR)
+                    }
                 }
             )
         }
@@ -42,23 +44,15 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
             DetalleHimnoScreen(
                 himnoId = himnoId,
                 onNavigateBack = { navController.popBackStack() },
-                onEditClick = { navController.navigate(Destinos.editar(himnoId)) }
+                onEditClick = {
+                    if (FlavorConfig.IS_ADMIN) {
+                        navController.navigate(Destinos.editar(himnoId))
+                    }
+                }
             )
         }
 
-        composable(Destinos.PANTALLA_AGREGAR) {
-            AgregarHimnoScreen(onNavigateBack = { navController.popBackStack() })
-        }
-
-        composable(
-            route = Destinos.PANTALLA_EDITAR,
-            arguments = listOf(navArgument(Destinos.ARG_HIMNO_ID) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val himnoId = backStackEntry.arguments?.getInt(Destinos.ARG_HIMNO_ID) ?: 0
-            EditarHimnoScreen(
-                himnoId = himnoId,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
+        // Rutas exclusivas del flavor `admin` (en `publico` es un método vacío)
+        registrarRutasAdmin(navController)
     }
 }

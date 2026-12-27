@@ -292,42 +292,44 @@ fun BuscadorScreen(
                                     buscarActualizaciones()
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text("Importar JSON / ChordPro") },
-                                leadingIcon = {
-                                    Icon(Icons.Default.FileUpload, contentDescription = null)
-                                },
-                                onClick = {
-                                    mostrarMenu = false
-                                    importLauncher.launch(arrayOf("*/*"))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Exportar backup JSON") },
-                                leadingIcon = {
-                                    Icon(Icons.Default.FileDownload, contentDescription = null)
-                                },
-                                enabled = himnos.isNotEmpty(),
-                                onClick = {
-                                    mostrarMenu = false
-                                    exportLauncher.launch("himnario_backup.json")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Eliminar todos los himnos") },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                enabled = himnos.isNotEmpty(),
-                                onClick = {
-                                    mostrarMenu = false
-                                    confirmarEliminarTodos = true
-                                }
-                            )
+                            if (FlavorConfig.IS_ADMIN) {
+                                DropdownMenuItem(
+                                    text = { Text("Importar JSON / ChordPro") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        mostrarMenu = false
+                                        importLauncher.launch(arrayOf("*/*"))
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Exportar backup JSON") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.FileDownload, contentDescription = null)
+                                    },
+                                    enabled = himnos.isNotEmpty(),
+                                    onClick = {
+                                        mostrarMenu = false
+                                        exportLauncher.launch("himnario_backup.json")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Eliminar todos los himnos") },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    },
+                                    enabled = himnos.isNotEmpty(),
+                                    onClick = {
+                                        mostrarMenu = false
+                                        confirmarEliminarTodos = true
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -359,12 +361,14 @@ fun BuscadorScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClick,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Agregar Himno")
+            if (FlavorConfig.IS_ADMIN) {
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Agregar Himno")
+                }
             }
         }
     ) { paddingValues ->
@@ -382,8 +386,10 @@ fun BuscadorScreen(
                             "Todavía no tienes himnos favoritos. Toca la estrella ☆ en cualquier himno."
                         textoBusqueda.isNotBlank() ->
                             "No se encontraron himnos para \"$textoBusqueda\"."
-                        else ->
+                        FlavorConfig.IS_ADMIN ->
                             "Aún no hay himnos. Toca + para agregar uno o importa un archivo desde el menú ⋮."
+                        else ->
+                            "Aún no hay himnos. Conéctate a internet y toca ⋮ → Buscar actualizaciones."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -401,7 +407,11 @@ fun BuscadorScreen(
                     HimnoCard(
                         himno = himno,
                         onClick = { onHimnoClick(himno.id) },
-                        onLongClick = { himnoAEliminar = himno },
+                        onLongClick = {
+                            if (FlavorConfig.IS_ADMIN) {
+                                himnoAEliminar = himno
+                            }
+                        },
                         onToggleFavorito = { viewModel.toggleFavorito(himno) }
                     )
                 }

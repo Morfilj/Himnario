@@ -271,12 +271,14 @@ fun DetalleHimnoScreen(
                                 )
                             }
 
-                            // Editar
-                            IconButton(onClick = onEditClick) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = "Editar himno"
-                                )
+                            // Editar (solo en versión Admin)
+                            if (FlavorConfig.IS_ADMIN) {
+                                IconButton(onClick = onEditClick) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Editar himno"
+                                    )
+                                }
                             }
                         }
                     }

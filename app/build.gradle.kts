@@ -22,6 +22,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "modo"
+    productFlavors {
+        create("publico") {
+            dimension = "modo"
+            resValue("string", "app_name", "Himnario")
+        }
+        create("admin") {
+            dimension = "modo"
+            applicationIdSuffix = ".admin"
+            resValue("string", "app_name", "Himnario Admin")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

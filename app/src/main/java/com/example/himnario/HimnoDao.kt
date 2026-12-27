@@ -41,4 +41,7 @@ interface HimnoDao {
 
     @Delete
     suspend fun eliminarHimno(himno: Himno)
+
+    @Query("DELETE FROM himnos")
+    suspend fun eliminarTodos()
 }

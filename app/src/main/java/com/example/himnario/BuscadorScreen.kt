@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
@@ -83,6 +84,7 @@ fun BuscadorScreen(
 
     var himnoAEliminar by remember { mutableStateOf<Himno?>(null) }
     var mostrarMenu by remember { mutableStateOf(false) }
+    var confirmarEliminarTodos by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -147,6 +149,27 @@ fun BuscadorScreen(
                 else "No se pudo exportar el archivo."
             )
         }
+    }
+
+    if (confirmarEliminarTodos) {
+        AlertDialog(
+            onDismissRequest = { confirmarEliminarTodos = false },
+            title = { Text("Eliminar todos los himnos") },
+            text = { Text("¿Seguro que quieres dejar el himnario en cero? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarEliminarTodos = false
+                    viewModel.eliminarTodos {
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Se eliminaron todos los himnos.")
+                        }
+                    }
+                }) { Text("Eliminar todos", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarEliminarTodos = false }) { Text("Cancelar") }
+            }
+        )
     }
 
     if (himnoAEliminar != null) {
@@ -238,6 +261,21 @@ fun BuscadorScreen(
                                 onClick = {
                                     mostrarMenu = false
                                     exportLauncher.launch("himnario_backup.json")
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Eliminar todos los himnos") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                enabled = himnos.isNotEmpty(),
+                                onClick = {
+                                    mostrarMenu = false
+                                    confirmarEliminarTodos = true
                                 }
                             )
                         }

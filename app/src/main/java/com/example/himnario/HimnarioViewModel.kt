@@ -109,6 +109,13 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         }
     }
 
+    fun eliminarTodos(onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            dao.eliminarTodos()
+            onComplete()
+        }
+    }
+
     private fun normalizarTexto(texto: String): String {
         val sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD)
             .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")

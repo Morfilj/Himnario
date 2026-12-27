@@ -9,6 +9,24 @@ data class ChordSegment(
     val lyric: String
 )
 
+/**
+ * Un acorde ubicado en una posición exacta (índice de carácter) de la letra sin corchetes.
+ */
+data class PlacedChord(
+    val chord: String,
+    val lyricIndex: Int
+)
+
+/**
+ * Una palabra completa (con sus espacios finales) y los acordes que caen sobre ella.
+ * Permite hacer salto de línea por palabra sin separar nunca el acorde de su sílaba.
+ */
+data class WordChordChunk(
+    val lyric: String,
+    val chords: List<PlacedChord>,
+    val startChordIndex: Int
+)
+
 object ChordUtils {
 
     private val NOTES_SHARP = listOf(

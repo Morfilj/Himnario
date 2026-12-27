@@ -2,6 +2,7 @@ package com.example.himnario
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,13 +46,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -359,7 +364,7 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         Text(
-                            text = "Toca un acorde y usa ← → abajo para rodarlo letra por letra.",
+                            text = "Arrastra un acorde con el dedo (o tócalo y usa ← → abajo).",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -376,6 +381,18 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                                     } else null,
                                     onSelectChord = { chordIdx ->
                                         acordeSeleccionado = SelectedChord(lineIdx, chordIdx)
+                                    },
+                                    onMoveChord = { chordIdx, delta ->
+                                        acordeSeleccionado = SelectedChord(lineIdx, chordIdx)
+                                        val actuales = letraConAcordes.lines().toMutableList()
+                                        if (lineIdx in actuales.indices) {
+                                            actuales[lineIdx] = ChordUtils.moveChordInLine(
+                                                actuales[lineIdx],
+                                                chordIdx,
+                                                delta
+                                            )
+                                            letraConAcordes = actuales.joinToString("\n")
+                                        }
                                     }
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -395,10 +412,14 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
 private fun InteractiveChordLine(
     line: String,
     selectedChordIndex: Int?,
-    onSelectChord: (Int) -> Unit
+    onSelectChord: (Int) -> Unit,
+    onMoveChord: (Int, Int) -> Unit
 ) {
     val wordChunks = remember(line) { ChordUtils.splitIntoWordChunks(line) }
     val hasAnyChord = wordChunks.any { it.chords.isNotEmpty() }
+    val currentOnSelect by rememberUpdatedState(onSelectChord)
+    val currentOnMove by rememberUpdatedState(onMoveChord)
+    val stepPx = with(LocalDensity.current) { 9.dp.toPx() }
 
     if (!hasAnyChord) {
         Text(
@@ -442,6 +463,7 @@ private fun InteractiveChordLine(
                                 )
                                 cursor += spacesBefore
                             }
+                            var dragAccumPx by remember(globalIdx) { mutableFloatStateOf(0f) }
                             Text(
                                 text = placed.chord,
                                 fontSize = 14.5.sp,
@@ -462,7 +484,26 @@ private fun InteractiveChordLine(
                                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                                         }
                                     )
-                                    .clickable { onSelectChord(globalIdx) }
+                                    .clickable { currentOnSelect(globalIdx) }
+                                    .pointerInput(globalIdx, stepPx) {
+                                        detectHorizontalDragGestures(
+                                            onDragStart = {
+                                                dragAccumPx = 0f
+                                                currentOnSelect(globalIdx)
+                                            },
+                                            onDragEnd = { dragAccumPx = 0f },
+                                            onDragCancel = { dragAccumPx = 0f },
+                                            onHorizontalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragAccumPx += dragAmount
+                                                val steps = (dragAccumPx / stepPx).toInt()
+                                                if (steps != 0) {
+                                                    dragAccumPx -= steps * stepPx
+                                                    currentOnMove(globalIdx, steps)
+                                                }
+                                            }
+                                        )
+                                    }
                                     .padding(horizontal = 2.dp)
                             )
                             cursor += placed.chord.length

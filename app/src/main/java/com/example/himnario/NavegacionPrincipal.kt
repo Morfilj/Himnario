@@ -1,16 +1,39 @@
 package com.example.himnario
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 @Composable
 fun NavegacionPrincipal(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val view = LocalView.current
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val rutaActual = backStackEntry?.destination?.route
+
+    // Seguro global: fuera de Detalle o Presentación, siempre mostrar las barras del sistema
+    LaunchedEffect(rutaActual, view) {
+        val enPantallaLector = rutaActual == Destinos.PANTALLA_DETALLE ||
+            rutaActual == Destinos.PANTALLA_PRESENTACION
+        if (!enPantallaLector) {
+            context.findActivity()?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
 
     NavHost(
         modifier = modifier,

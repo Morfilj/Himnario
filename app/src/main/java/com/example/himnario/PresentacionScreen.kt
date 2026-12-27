@@ -1,6 +1,7 @@
 package com.example.himnario
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,19 +44,26 @@ fun PresentacionScreen(
     val items by viewModel.obtenerItemsPresentacion(listaId).collectAsState(initial = emptyList())
     var modoEscenario by remember { mutableStateOf(false) }
 
+    // Si está en pantalla completa y el usuario pulsa Atrás, primero sale de Modo Escenario
+    BackHandler(enabled = modoEscenario) {
+        modoEscenario = false
+    }
+
     // Gestionar barras del sistema a nivel de lista para evitar parpadeos al deslizar
     DisposableEffect(modoEscenario, view) {
         val window = context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (modoEscenario && controller != null) {
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            if (modoEscenario && controller != null) {
+        if (controller != null) {
+            if (modoEscenario) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
+        }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 

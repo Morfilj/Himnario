@@ -3,6 +3,7 @@ package com.example.himnario
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -175,18 +176,23 @@ fun DetalleHimnoScreen(
     // Ocultar / mostrar barras del sistema (hora, batería, navegación) en Modo Escenario
     // (Cuando viene de PresentacionScreen, ella misma los gestiona para no parpadear al deslizar)
     if (modoEscenarioExterno == null) {
+        BackHandler(enabled = modoEscenario) {
+            setModoEscenario(false)
+        }
         DisposableEffect(modoEscenario, view) {
             val window = context.findActivity()?.window
             val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-            if (modoEscenario && controller != null) {
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-            }
-            onDispose {
-                if (modoEscenario && controller != null) {
+            if (controller != null) {
+                if (modoEscenario) {
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                } else {
                     controller.show(WindowInsetsCompat.Type.systemBars())
                 }
+            }
+            onDispose {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }

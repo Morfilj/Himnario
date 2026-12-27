@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catálogo público de himnos: solo lectura pública (versión y URL del JSON en GitHub).
+    // Nadie desde la app pública puede modificar ni borrar este documento.
+    match /catalogo/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Denegar cualquier otra ruta por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

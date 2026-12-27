@@ -393,6 +393,21 @@ fun BuscadorScreen(
                                     }
                                 )
                             }
+                            val versionActual = remember(context) {
+                                runCatching { AppUpdateManager.getCurrentVersionName(context) }
+                                    .getOrDefault("?")
+                            }
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Versión v$versionActual",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                enabled = false,
+                                onClick = {}
+                            )
                         }
                     }
                 }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -50,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +90,44 @@ fun BuscadorScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Comprobación automática y silenciosa al abrir (solo avisa si hubo nuevos cambios)
+    LaunchedEffect(Unit) {
+        when (val res = CatalogSyncManager.syncIfNeeded(context, application.database.himnoDao())) {
+            is SyncResult.Updated -> {
+                val detalles = buildList {
+                    if (res.added > 0) add("${res.added} nuevos")
+                    if (res.updated > 0) add("${res.updated} actualizados")
+                }.joinToString(", ")
+                snackbarHostState.showSnackbar("Himnario actualizado (v${res.version}): $detalles")
+            }
+            else -> Unit
+        }
+    }
+
+    fun buscarActualizaciones() {
+        scope.launch {
+            snackbarHostState.showSnackbar("Buscando actualizaciones...")
+            val mensaje = when (
+                val res = CatalogSyncManager.syncIfNeeded(
+                    context = context,
+                    dao = application.database.himnoDao(),
+                    forceDownload = false
+                )
+            ) {
+                is SyncResult.Updated -> {
+                    val detalles = buildList {
+                        if (res.added > 0) add("${res.added} nuevos")
+                        if (res.updated > 0) add("${res.updated} actualizados")
+                    }.joinToString(", ")
+                    "Himnario actualizado (v${res.version}): $detalles"
+                }
+                is SyncResult.UpToDate -> "Ya tienes la última versión (v${res.version})."
+                is SyncResult.Error -> res.message
+            }
+            snackbarHostState.showSnackbar(mensaje)
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -242,6 +282,16 @@ fun BuscadorScreen(
                             expanded = mostrarMenu,
                             onDismissRequest = { mostrarMenu = false }
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("Buscar actualizaciones") },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Sync, contentDescription = null)
+                                },
+                                onClick = {
+                                    mostrarMenu = false
+                                    buscarActualizaciones()
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Importar JSON / ChordPro") },
                                 leadingIcon = {

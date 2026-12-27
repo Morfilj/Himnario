@@ -98,9 +98,15 @@ fun BuscadorScreen(
     var mostrarMenu by remember { mutableStateOf(false) }
     var confirmarEliminarTodos by remember { mutableStateOf(false) }
     var mostrarDialogoPublicar by remember { mutableStateOf(false) }
+    var actualizacionApp by remember { mutableStateOf<AppUpdateInfo?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    AppUpdateDialog(
+        updateInfo = actualizacionApp,
+        onDismiss = { actualizacionApp = null }
+    )
 
     AdminPublishDialog(
         visible = mostrarDialogoPublicar,
@@ -113,7 +119,7 @@ fun BuscadorScreen(
         }
     )
 
-    // Comprobación automática y silenciosa al abrir (solo avisa si hubo nuevos cambios)
+    // Comprobación automática y silenciosa al abrir (catálogo de himnos + nueva versión de la app)
     LaunchedEffect(Unit) {
         when (val res = CatalogSyncManager.syncIfNeeded(context, application.database.himnoDao())) {
             is SyncResult.Updated -> {
@@ -125,11 +131,18 @@ fun BuscadorScreen(
             }
             else -> Unit
         }
+        AppUpdateManager.checkForUpdate(context)?.let { info ->
+            actualizacionApp = info
+        }
     }
 
     fun buscarActualizaciones() {
         scope.launch {
             snackbarHostState.showSnackbar("Buscando actualizaciones...")
+            val nuevaApp = AppUpdateManager.checkForUpdate(context)
+            if (nuevaApp != null) {
+                actualizacionApp = nuevaApp
+            }
             val mensaje = when (
                 val res = CatalogSyncManager.syncIfNeeded(
                     context = context,
@@ -144,7 +157,13 @@ fun BuscadorScreen(
                     }.joinToString(", ")
                     "Himnario actualizado (v${res.version}): $detalles"
                 }
-                is SyncResult.UpToDate -> "Ya tienes la última versión (v${res.version})."
+                is SyncResult.UpToDate -> {
+                    if (nuevaApp != null) {
+                        "Nueva versión de la app disponible (v${nuevaApp.versionName})."
+                    } else {
+                        "Ya tienes la última versión (v${res.version})."
+                    }
+                }
                 is SyncResult.Error -> res.message
             }
             snackbarHostState.showSnackbar(mensaje)

@@ -269,6 +269,38 @@ object ChordUtils {
         return buildChordProLine(lyric, updated)
     }
 
+    /**
+     * Extrae todos los acordes únicos usados en la letra, respetando el orden en que aparecen.
+     */
+    fun extractUniqueChords(lyricsWithChords: String): List<String> {
+        val result = linkedSetOf<String>()
+        for (match in CHORD_TOKEN_REGEX.findAll(lyricsWithChords)) {
+            val chord = match.groupValues[1].trim()
+            if (chord.isNotEmpty()) {
+                result.add(chord)
+            }
+        }
+        return result.toList()
+    }
+
+    /**
+     * Inserta un acorde `[chord]` en la columna `lyricIndex` de la línea y devuelve:
+     * (línea actualizada, índice del acorde recién insertado).
+     */
+    fun insertChordInLine(line: String, chord: String, lyricIndex: Int): Pair<String, Int> {
+        val cleanChord = chord.trim()
+        if (cleanChord.isEmpty()) return line to -1
+
+        val (lyric, chords) = parsePlacedChords(line)
+        val clampedIndex = lyricIndex.coerceIn(0, lyric.length)
+        val updated = chords.toMutableList()
+        val insertPos = updated.indexOfFirst { it.lyricIndex > clampedIndex }
+            .let { if (it == -1) updated.size else it }
+        updated.add(insertPos, PlacedChord(chord = cleanChord, lyricIndex = clampedIndex))
+
+        return buildChordProLine(lyric, updated) to insertPos
+    }
+
     private fun transposeSinglePart(part: String, semitones: Int, useFlats: Boolean): String {
         val match = SINGLE_CHORD_REGEX.matchEntire(part) ?: return part
         val root = match.groupValues[1]

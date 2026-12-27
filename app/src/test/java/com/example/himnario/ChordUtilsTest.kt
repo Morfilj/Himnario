@@ -95,4 +95,18 @@ class ChordUtilsTest {
         val line = "[G]Sublime [C]gracia [D]fiel"
         assertEquals("[G]Sublime gracia [D]fiel", ChordUtils.removeChordInLine(line, 1))
     }
+
+    @Test
+    fun extractUniqueChords_preservesFirstAppearanceOrder() {
+        val lyrics = "[G]Te loamos, oh, [C]Dios,\ncon [G]una voz u[D]nida [Em]hoy [C]aquí"
+        assertEquals(listOf("G", "C", "D", "Em"), ChordUtils.extractUniqueChords(lyrics))
+    }
+
+    @Test
+    fun insertChordInLine_insertsAtExactColumnAndReturnsIndex() {
+        val line = "[G]Sublime gracia fiel"
+        val (updated, newIndex) = ChordUtils.insertChordInLine(line, "C", 8)
+        assertEquals("[G]Sublime [C]gracia fiel", updated)
+        assertEquals(1, newIndex)
+    }
 }

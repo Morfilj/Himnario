@@ -3,6 +3,7 @@ package com.example.himnario
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +24,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +92,12 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
     var modoMoverAcordes by remember { mutableStateOf(false) }
     var acordeSeleccionado by remember { mutableStateOf<SelectedChord?>(null) }
 
+    // Paleta de acordes para insertar manualmente
+    var acordeParaColocar by remember { mutableStateOf<String?>(null) }
+    var acordesPersonalizados by remember { mutableStateOf<List<String>>(emptyList()) }
+    var mostrarDialogoAcorde by remember { mutableStateOf(false) }
+    var nuevoAcordeTexto by remember { mutableStateOf("") }
+
     LaunchedEffect(himno?.id) {
         if (!inicializado && himno != null) {
             numero = himno!!.numero.toString()
@@ -102,6 +111,11 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
     val numeroInt = numero.trim().toIntOrNull()
     val numeroValido = numeroInt != null && numeroInt > 0
     val formularioValido = numeroValido && titulo.isNotBlank() && letraConAcordes.isNotBlank()
+
+    val acordesDeLaCancion = remember(letraConAcordes, acordesPersonalizados) {
+        val base = ChordUtils.extractUniqueChords(letraConAcordes)
+        (base + acordesPersonalizados).distinct()
+    }
 
     fun guardarCambios() {
         val himnoActual = himno ?: return
@@ -131,6 +145,69 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
         lineas[sel.lineIndex] = ChordUtils.removeChordInLine(lineas[sel.lineIndex], sel.chordIndex)
         letraConAcordes = lineas.joinToString("\n")
         acordeSeleccionado = null
+    }
+
+    fun colocarAcordeEnPalabra(lineIdx: Int, lyricIndex: Int) {
+        val chord = acordeParaColocar ?: return
+        val lineas = letraConAcordes.lines().toMutableList()
+        if (lineIdx !in lineas.indices) return
+        val (nuevaLinea, nuevoChordIdx) = ChordUtils.insertChordInLine(
+            lineas[lineIdx],
+            chord,
+            lyricIndex
+        )
+        lineas[lineIdx] = nuevaLinea
+        letraConAcordes = lineas.joinToString("\n")
+        acordeParaColocar = null
+        if (nuevoChordIdx >= 0) {
+            acordeSeleccionado = SelectedChord(lineIdx, nuevoChordIdx)
+        }
+    }
+
+    if (mostrarDialogoAcorde) {
+        AlertDialog(
+            onDismissRequest = {
+                mostrarDialogoAcorde = false
+                nuevoAcordeTexto = ""
+            },
+            title = { Text("Agregar acorde") },
+            text = {
+                OutlinedTextField(
+                    value = nuevoAcordeTexto,
+                    onValueChange = { nuevoAcordeTexto = it },
+                    label = { Text("Ej: G, Am, D7, F#m, G/B") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val limpio = nuevoAcordeTexto.trim()
+                        if (limpio.isNotEmpty()) {
+                            if (limpio !in acordesPersonalizados) {
+                                acordesPersonalizados = acordesPersonalizados + limpio
+                            }
+                            acordeParaColocar = limpio
+                            acordeSeleccionado = null
+                        }
+                        mostrarDialogoAcorde = false
+                        nuevoAcordeTexto = ""
+                    },
+                    enabled = nuevoAcordeTexto.isNotBlank()
+                ) {
+                    Text("Usar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarDialogoAcorde = false
+                    nuevoAcordeTexto = ""
+                }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -168,7 +245,26 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                             }
                         }
 
-                        if (sel != null && acordeNombre != null) {
+                        if (acordeParaColocar != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Toca cualquier palabra para poner [$acordeParaColocar]",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { acordeParaColocar = null }) {
+                                    Text("Cancelar")
+                                }
+                            }
+                        } else if (sel != null && acordeNombre != null) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -230,7 +326,7 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Toca un acorde para moverlo",
+                                    text = "Toca o arrastra un acorde",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f)
@@ -277,6 +373,7 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                         onClick = {
                             modoMoverAcordes = false
                             acordeSeleccionado = null
+                            acordeParaColocar = null
                         },
                         label = { Text("Texto") },
                         leadingIcon = {
@@ -356,6 +453,83 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 } else {
+                    // Barra de paleta con los acordes usados en la canción + "+ Acorde"
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Poner:",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(end = 2.dp)
+                                )
+                                acordesDeLaCancion.forEach { acorde ->
+                                    val activo = acordeParaColocar == acorde
+                                    Surface(
+                                        onClick = {
+                                            acordeParaColocar = if (activo) null else acorde
+                                            if (!activo) acordeSeleccionado = null
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (activo) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        }
+                                    ) {
+                                        Text(
+                                            text = acorde,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = if (activo) {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    onClick = { mostrarDialogoAcorde = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = "Agregar acorde",
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.height(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Text(
+                                            text = "Acorde",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        }
+                    }
+
                     val lineas = remember(letraConAcordes) { letraConAcordes.lines() }
                     Column(
                         modifier = Modifier
@@ -364,9 +538,17 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         Text(
-                            text = "Arrastra un acorde con el dedo (o tócalo y usa ← → abajo).",
+                            text = if (acordeParaColocar != null) {
+                                "Toca una palabra para colocar [$acordeParaColocar]. Luego arrástralo o usa ← →."
+                            } else {
+                                "Arrastra un acorde con el dedo, usa ← → abajo, o elige uno arriba para ponerlo."
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (acordeParaColocar != null) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
@@ -379,7 +561,9 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                                     selectedChordIndex = if (acordeSeleccionado?.lineIndex == lineIdx) {
                                         acordeSeleccionado?.chordIndex
                                     } else null,
+                                    placingChord = acordeParaColocar != null,
                                     onSelectChord = { chordIdx ->
+                                        acordeParaColocar = null
                                         acordeSeleccionado = SelectedChord(lineIdx, chordIdx)
                                     },
                                     onMoveChord = { chordIdx, delta ->
@@ -393,6 +577,9 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                                             )
                                             letraConAcordes = actuales.joinToString("\n")
                                         }
+                                    },
+                                    onPlaceChordAt = { lyricIdx ->
+                                        colocarAcordeEnPalabra(lineIdx, lyricIdx)
                                     }
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -412,40 +599,28 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
 private fun InteractiveChordLine(
     line: String,
     selectedChordIndex: Int?,
+    placingChord: Boolean,
     onSelectChord: (Int) -> Unit,
-    onMoveChord: (Int, Int) -> Unit
+    onMoveChord: (Int, Int) -> Unit,
+    onPlaceChordAt: (Int) -> Unit
 ) {
     val wordChunks = remember(line) { ChordUtils.splitIntoWordChunks(line) }
-    val hasAnyChord = wordChunks.any { it.chords.isNotEmpty() }
     val currentOnSelect by rememberUpdatedState(onSelectChord)
     val currentOnMove by rememberUpdatedState(onMoveChord)
+    val currentOnPlace by rememberUpdatedState(onPlaceChordAt)
     val stepPx = with(LocalDensity.current) { 9.dp.toPx() }
-
-    if (!hasAnyChord) {
-        Text(
-            text = line,
-            fontSize = 14.5.sp,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onBackground,
-            lineHeight = 20.sp
-        )
-        return
-    }
 
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.Bottom
     ) {
+        var lyricOffset = 0
         wordChunks.forEach { chunk ->
+            val chunkStartOffset = lyricOffset
+            lyricOffset += chunk.lyric.length
+
             Column {
-                if (chunk.chords.isEmpty()) {
-                    Text(
-                        text = "",
-                        fontSize = 14.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = 20.sp
-                    )
-                } else {
+                if (chunk.chords.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         var cursor = 0
                         chunk.chords.forEachIndexed { localIdx, placed ->
@@ -509,6 +684,13 @@ private fun InteractiveChordLine(
                             cursor += placed.chord.length
                         }
                     }
+                } else {
+                    Text(
+                        text = "",
+                        fontSize = 14.5.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 20.sp
+                    )
                 }
                 Text(
                     text = chunk.lyric,
@@ -516,7 +698,15 @@ private fun InteractiveChordLine(
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onBackground,
                     lineHeight = 20.sp,
-                    softWrap = false
+                    softWrap = false,
+                    modifier = if (placingChord) {
+                        Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
+                            .clickable { currentOnPlace(chunkStartOffset) }
+                    } else {
+                        Modifier
+                    }
                 )
             }
         }

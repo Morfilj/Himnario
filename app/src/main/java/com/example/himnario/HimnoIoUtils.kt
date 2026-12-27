@@ -24,6 +24,7 @@ object HimnoIoUtils {
                 .put("tono", himno.tono)
                 .put("letraConAcordes", himno.letraConAcordes)
                 .put("esFavorito", himno.esFavorito)
+                .put("revisado", himno.revisado)
             array.put(obj)
         }
         return array.toString(2)
@@ -49,13 +50,15 @@ object HimnoIoUtils {
             val numero = obj.optInt("numero", i + 1).let { if (it > 0) it else i + 1 }
             val tono = obj.optString("tono", "").trim()
             val esFavorito = obj.optBoolean("esFavorito", false)
+            val revisado = obj.optBoolean("revisado", false)
             result.add(
                 Himno(
                     numero = numero,
                     titulo = titulo,
                     letraConAcordes = letra,
                     tono = tono,
-                    esFavorito = esFavorito
+                    esFavorito = esFavorito,
+                    revisado = revisado
                 )
             )
         }

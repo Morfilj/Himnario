@@ -21,16 +21,31 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
     private val _soloFavoritos = MutableStateFlow(false)
     val soloFavoritos = _soloFavoritos.asStateFlow()
 
-    val himnos = combine(dao.obtenerTodos(), textoBusqueda, soloFavoritos) { lista, texto, favoritos ->
+    private val _soloPendientes = MutableStateFlow(false)
+    val soloPendientes = _soloPendientes.asStateFlow()
+
+    val todosLosHimnos = dao.obtenerTodos().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = emptyList()
+    )
+
+    val himnos = combine(
+        dao.obtenerTodos(),
+        textoBusqueda,
+        soloFavoritos,
+        soloPendientes
+    ) { lista, texto, favoritos, pendientes ->
         val consulta = normalizarTexto(texto.trim())
         lista.filter { himno ->
             val cumpleFavorito = !favoritos || himno.esFavorito
+            val cumplePendiente = !pendientes || !himno.revisado
             val cumpleBusqueda = consulta.isEmpty() ||
                 himno.numero.toString().contains(consulta) ||
                 normalizarTexto(himno.titulo).contains(consulta) ||
                 normalizarTexto(himno.tono).contains(consulta) ||
                 normalizarTexto(himno.letraConAcordes).contains(consulta)
-            cumpleFavorito && cumpleBusqueda
+            cumpleFavorito && cumplePendiente && cumpleBusqueda
         }
     }.stateIn(
         scope = viewModelScope,
@@ -44,6 +59,12 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
 
     fun onSoloFavoritosCambiado(soloFavoritos: Boolean) {
         _soloFavoritos.value = soloFavoritos
+        if (soloFavoritos) _soloPendientes.value = false
+    }
+
+    fun onSoloPendientesCambiado(soloPendientes: Boolean) {
+        _soloPendientes.value = soloPendientes
+        if (soloPendientes) _soloFavoritos.value = false
     }
 
     fun obtenerHimnoPorId(id: Int): Flow<Himno?> {
@@ -100,6 +121,12 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
     fun toggleFavorito(himno: Himno) {
         viewModelScope.launch {
             dao.actualizarFavorito(himno.id, !himno.esFavorito)
+        }
+    }
+
+    fun toggleRevisado(himno: Himno) {
+        viewModelScope.launch {
+            dao.actualizarRevisado(himno.id, !himno.revisado)
         }
     }
 

@@ -125,7 +125,8 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
             numero = numeroInt!!,
             titulo = titulo.trim(),
             letraConAcordes = letraConAcordes,
-            tono = tono.trim()
+            tono = tono.trim(),
+            revisado = true
         )
         viewModel.actualizarHimno(himnoActualizado, onComplete = onNavigateBack)
     }

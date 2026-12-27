@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-@Database(entities = [Himno::class], version = 3, exportSchema = false)
+@Database(entities = [Himno::class], version = 4, exportSchema = false)
 abstract class HimnoDatabase : RoomDatabase() {
 
     abstract fun himnoDao(): HimnoDao
@@ -32,6 +32,12 @@ abstract class HimnoDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE himnos ADD COLUMN revisado INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getDatabase(context: Context): HimnoDatabase {
             val appContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
@@ -40,7 +46,7 @@ abstract class HimnoDatabase : RoomDatabase() {
                     HimnoDatabase::class.java,
                     "himno_database"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

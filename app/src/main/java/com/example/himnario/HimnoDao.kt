@@ -39,6 +39,9 @@ interface HimnoDao {
     @Query("UPDATE himnos SET esFavorito = :esFavorito WHERE id = :id")
     suspend fun actualizarFavorito(id: Int, esFavorito: Boolean)
 
+    @Query("UPDATE himnos SET revisado = :revisado WHERE id = :id")
+    suspend fun actualizarRevisado(id: Int, revisado: Boolean)
+
     @Delete
     suspend fun eliminarHimno(himno: Himno)
 

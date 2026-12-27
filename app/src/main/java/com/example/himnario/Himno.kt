@@ -11,5 +11,6 @@ data class Himno(
     val titulo: String,
     val letraConAcordes: String,
     val tono: String,
-    val esFavorito: Boolean = false
+    val esFavorito: Boolean = false,
+    val revisado: Boolean = false
 )

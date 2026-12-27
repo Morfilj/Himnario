@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -89,6 +90,9 @@ fun AdminPublishDialog(
     var correoAdmin by remember { mutableStateOf(auth.currentUser?.email) }
     var errorAuth by remember { mutableStateOf<String?>(null) }
 
+    val listos = remember(himnos) { himnos.filter { it.revisado } }
+    var soloListos by remember { mutableStateOf(false) }
+
     val tokenGuardado = remember(visible) { AdminPublisher.getSavedToken(context) }
 
     val googleSignInLauncher = rememberLauncherForActivityResult(
@@ -150,12 +154,14 @@ fun AdminPublishDialog(
             publicando = false
             correoAdmin = auth.currentUser?.email
             errorAuth = null
+            soloListos = listos.isNotEmpty()
         }
     }
 
+    val aPublicar = if (soloListos) listos else himnos
     val versionInt = versionTexto.trim().toIntOrNull()
     val versionValida = versionInt != null && versionInt > 0
-    val puedePublicar = versionValida && tokenInput.isNotBlank() && himnos.isNotEmpty() && !publicando
+    val puedePublicar = versionValida && tokenInput.isNotBlank() && aPublicar.isNotEmpty() && !publicando
 
     AlertDialog(
         onDismissRequest = { if (!publicando) onDismiss() },
@@ -163,10 +169,27 @@ fun AdminPublishDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Reemplazará catalogo/himnos.json (${himnos.size} himnos) en GitHub y actualizará la versión en Firebase.",
+                    text = "Tienes ${himnos.size} himnos (${listos.size} listos ✓). Se publicarán ${aPublicar.size}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (listos.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = soloListos,
+                            onCheckedChange = { soloListos = it },
+                            enabled = !publicando
+                        )
+                        Text(
+                            text = "Publicar solo los listos ✓ (${listos.size})",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
 
                 // Estado de sesión Google (Admin para actualizar version en Firestore)
                 if (!correoAdmin.isNullOrBlank()) {
@@ -283,7 +306,7 @@ fun AdminPublishDialog(
                     scope.launch {
                         val res = AdminPublisher.publishCatalog(
                             context = context,
-                            himnos = himnos,
+                            himnos = aPublicar,
                             newVersion = versionInt!!,
                             commitMessage = notaCommit,
                             githubToken = tokenInput

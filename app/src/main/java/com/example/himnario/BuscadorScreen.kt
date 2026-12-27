@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -83,7 +85,9 @@ fun BuscadorScreen(
 
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
     val soloFavoritos by viewModel.soloFavoritos.collectAsState()
+    val soloPendientes by viewModel.soloPendientes.collectAsState()
     val himnos by viewModel.himnos.collectAsState()
+    val todosLosHimnos by viewModel.todosLosHimnos.collectAsState()
 
     var himnoAEliminar by remember { mutableStateOf<Himno?>(null) }
     var mostrarMenu by remember { mutableStateOf(false) }
@@ -95,7 +99,7 @@ fun BuscadorScreen(
 
     AdminPublishDialog(
         visible = mostrarDialogoPublicar,
-        himnos = himnos,
+        himnos = todosLosHimnos,
         onDismiss = { mostrarDialogoPublicar = false },
         onResult = { mensaje ->
             scope.launch {
@@ -362,7 +366,7 @@ fun BuscadorScreen(
                     }
                 }
 
-                // Filtros rápidos: Todos / Favoritos
+                // Filtros rápidos: Todos / Favoritos / Pendientes (solo Admin)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -370,13 +374,16 @@ fun BuscadorScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
-                        selected = !soloFavoritos,
-                        onClick = { viewModel.onSoloFavoritosCambiado(false) },
+                        selected = !soloFavoritos && !soloPendientes,
+                        onClick = {
+                            viewModel.onSoloFavoritosCambiado(false)
+                            viewModel.onSoloPendientesCambiado(false)
+                        },
                         label = { Text("Todos") }
                     )
                     FilterChip(
                         selected = soloFavoritos,
-                        onClick = { viewModel.onSoloFavoritosCambiado(true) },
+                        onClick = { viewModel.onSoloFavoritosCambiado(!soloFavoritos) },
                         label = { Text("Favoritos") },
                         leadingIcon = {
                             Icon(
@@ -385,6 +392,28 @@ fun BuscadorScreen(
                             )
                         }
                     )
+                    if (FlavorConfig.IS_ADMIN) {
+                        FilterChip(
+                            selected = soloPendientes,
+                            onClick = { viewModel.onSoloPendientesCambiado(!soloPendientes) },
+                            label = { Text("Pendientes") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (soloPendientes) {
+                                        Icons.Outlined.CheckCircle
+                                    } else {
+                                        Icons.Default.CheckCircle
+                                    },
+                                    contentDescription = null,
+                                    tint = if (soloPendientes) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color(0xFF4CAF50)
+                                    }
+                                )
+                            }
+                        )
+                    }
                 }
             }
         },
@@ -410,6 +439,8 @@ fun BuscadorScreen(
             ) {
                 Text(
                     text = when {
+                        soloPendientes && textoBusqueda.isBlank() ->
+                            "¡Todo listo! No tienes himnos pendientes por revisar."
                         soloFavoritos && textoBusqueda.isBlank() ->
                             "Todavía no tienes himnos favoritos. Toca la estrella ☆ en cualquier himno."
                         textoBusqueda.isNotBlank() ->
@@ -440,7 +471,12 @@ fun BuscadorScreen(
                                 himnoAEliminar = himno
                             }
                         },
-                        onToggleFavorito = { viewModel.toggleFavorito(himno) }
+                        onToggleFavorito = { viewModel.toggleFavorito(himno) },
+                        onToggleRevisado = {
+                            if (FlavorConfig.IS_ADMIN) {
+                                viewModel.toggleRevisado(himno)
+                            }
+                        }
                     )
                 }
             }
@@ -497,7 +533,8 @@ fun HimnoCard(
     himno: Himno,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onToggleFavorito: () -> Unit
+    onToggleFavorito: () -> Unit,
+    onToggleRevisado: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -534,6 +571,27 @@ fun HimnoCard(
                         text = "Tono: ${himno.tono}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (FlavorConfig.IS_ADMIN) {
+                IconButton(onClick = onToggleRevisado) {
+                    Icon(
+                        imageVector = if (himno.revisado) {
+                            Icons.Default.CheckCircle
+                        } else {
+                            Icons.Outlined.CheckCircle
+                        },
+                        contentDescription = if (himno.revisado) {
+                            "Marcar como pendiente"
+                        } else {
+                            "Marcar como listo"
+                        },
+                        tint = if (himno.revisado) {
+                            Color(0xFF4CAF50)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        }
                     )
                 }
             }

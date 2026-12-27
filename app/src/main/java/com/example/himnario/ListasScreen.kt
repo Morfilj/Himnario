@@ -264,7 +264,7 @@ fun DetalleListaScreen(
                     ChordUtils.transposeChord(item.himno.tono, item.semitonosOffset, usarBemoles)
                 } else ""
                 val sufijoTono = if (tono.isNotBlank()) " ($tono)" else ""
-                appendLine("${idx + 1}. ${item.himno.numero}. ${item.himno.titulo}$sufijoTono")
+                appendLine("${idx + 1}. ${item.himno.etiquetaLista()}$sufijoTono")
             }
         }.trim()
 
@@ -280,7 +280,7 @@ fun DetalleListaScreen(
             val q = filtroSelector.trim().lowercase()
             if (q.isEmpty()) todosLosHimnos
             else todosLosHimnos.filter {
-                it.numero.toString().contains(q) || it.titulo.lowercase().contains(q)
+                (it.numero > 0 && it.numero.toString().contains(q)) || it.titulo.lowercase().contains(q)
             }
         }
         AlertDialog(
@@ -288,7 +288,7 @@ fun DetalleListaScreen(
                 mostrarSelector = false
                 filtroSelector = ""
             },
-            title = { Text("Agregar himno a la lista") },
+            title = { Text("Agregar a la lista") },
             text = {
                 Column {
                     OutlinedTextField(
@@ -314,7 +314,7 @@ fun DetalleListaScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${himno.numero}. ${himno.titulo}",
+                                    text = himno.etiquetaLista(),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -449,7 +449,7 @@ fun DetalleListaScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${item.himno.numero}. ${item.himno.titulo}",
+                                        text = item.himno.etiquetaLista(),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface

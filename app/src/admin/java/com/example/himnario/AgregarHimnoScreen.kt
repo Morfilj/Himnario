@@ -46,14 +46,15 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
     var tono by remember { mutableStateOf("") }
     var guardando by remember { mutableStateOf(false) }
 
-    val numeroInt = numero.trim().toIntOrNull()
-    val numeroValido = numeroInt != null && numeroInt > 0
+    val numeroLimpio = numero.trim()
+    val numeroInt = if (numeroLimpio.isEmpty()) 0 else numeroLimpio.toIntOrNull()
+    val numeroValido = numeroInt != null && numeroInt >= 0
     val formularioValido = numeroValido && titulo.isNotBlank() && letraConAcordes.isNotBlank()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Agregar Nuevo Himno") },
+                title = { Text("Agregar Himno o Canción") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
@@ -78,10 +79,10 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
             OutlinedTextField(
                 value = numero,
                 onValueChange = { numero = it.filter { ch -> ch.isDigit() } },
-                label = { Text("Número") },
+                label = { Text("Número (opcional — vacío para canción)") },
                 isError = numero.isNotEmpty() && !numeroValido,
                 supportingText = if (numero.isNotEmpty() && !numeroValido) {
-                    { Text("Ingresa un número mayor a 0") }
+                    { Text("Ingresa un número válido o déjalo vacío") }
                 } else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -125,7 +126,7 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
                 onClick = {
                     guardando = true
                     val himno = Himno(
-                        numero = numeroInt!!,
+                        numero = numeroInt ?: 0,
                         titulo = titulo.trim(),
                         letraConAcordes = letraConAcordes,
                         tono = tono.trim()
@@ -135,7 +136,13 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 enabled = formularioValido && !guardando
             ) {
-                Text(if (guardando) "Guardando..." else "Guardar Himno")
+                Text(
+                    when {
+                        guardando -> "Guardando..."
+                        (numeroInt ?: 0) == 0 -> "Guardar Canción"
+                        else -> "Guardar Himno"
+                    }
+                )
             }
         }
     }

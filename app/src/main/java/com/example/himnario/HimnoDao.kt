@@ -10,7 +10,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface HimnoDao {
 
-    @Query("SELECT * FROM himnos ORDER BY numero ASC")
+    @Query(
+        """
+        SELECT * FROM himnos
+        ORDER BY CASE WHEN numero > 0 THEN 0 ELSE 1 END,
+                 numero ASC,
+                 titulo COLLATE NOCASE ASC
+        """
+    )
     fun obtenerTodos(): Flow<List<Himno>>
 
     @Query("SELECT * FROM himnos WHERE id = :id")
@@ -19,10 +26,12 @@ interface HimnoDao {
     @Query(
         """
         SELECT * FROM himnos
-        WHERE numero LIKE '%' || :busqueda || '%'
+        WHERE (numero > 0 AND numero LIKE '%' || :busqueda || '%')
            OR titulo LIKE '%' || :busqueda || '%'
            OR letraConAcordes LIKE '%' || :busqueda || '%'
-        ORDER BY numero ASC
+        ORDER BY CASE WHEN numero > 0 THEN 0 ELSE 1 END,
+                 numero ASC,
+                 titulo COLLATE NOCASE ASC
         """
     )
     fun buscarHimno(busqueda: String): Flow<List<Himno>>

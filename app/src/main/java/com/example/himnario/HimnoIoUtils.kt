@@ -47,7 +47,7 @@ object HimnoIoUtils {
             val letra = obj.optString("letraConAcordes", "")
             if (titulo.isEmpty() || letra.isBlank()) continue
 
-            val numero = obj.optInt("numero", i + 1).let { if (it > 0) it else i + 1 }
+            val numero = obj.optInt("numero", 0).coerceAtLeast(0)
             val tono = obj.optString("tono", "").trim()
             val esFavorito = obj.optBoolean("esFavorito", false)
             val revisado = obj.optBoolean("revisado", false)

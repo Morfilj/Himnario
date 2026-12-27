@@ -14,3 +14,7 @@ data class Himno(
     val esFavorito: Boolean = false,
     val revisado: Boolean = false
 )
+
+fun Himno.esCancion(): Boolean = numero <= 0
+
+fun Himno.etiquetaLista(): String = if (numero > 0) "$numero. $titulo" else titulo

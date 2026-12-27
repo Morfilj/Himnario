@@ -90,6 +90,7 @@ fun BuscadorScreen(
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
     val soloFavoritos by viewModel.soloFavoritos.collectAsState()
     val soloPendientes by viewModel.soloPendientes.collectAsState()
+    val filtroTipo by viewModel.filtroTipo.collectAsState()
     val himnos by viewModel.himnos.collectAsState()
     val todosLosHimnos by viewModel.todosLosHimnos.collectAsState()
 
@@ -370,7 +371,7 @@ fun BuscadorScreen(
                     }
                 }
 
-                // Filtros rápidos: Todos / Favoritos / Listas / Pendientes (solo Admin)
+                // Filtros rápidos: Todos / Himnos / Canciones / Favoritos / Listas / Pendientes (solo Admin)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -379,12 +380,31 @@ fun BuscadorScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
-                        selected = !soloFavoritos && !soloPendientes,
+                        selected = !soloFavoritos && !soloPendientes && filtroTipo == FiltroTipo.TODOS,
                         onClick = {
                             viewModel.onSoloFavoritosCambiado(false)
                             viewModel.onSoloPendientesCambiado(false)
+                            viewModel.onFiltroTipoCambiado(FiltroTipo.TODOS)
                         },
                         label = { Text("Todos") }
+                    )
+                    FilterChip(
+                        selected = filtroTipo == FiltroTipo.HIMNOS,
+                        onClick = {
+                            viewModel.onFiltroTipoCambiado(
+                                if (filtroTipo == FiltroTipo.HIMNOS) FiltroTipo.TODOS else FiltroTipo.HIMNOS
+                            )
+                        },
+                        label = { Text("Himnos") }
+                    )
+                    FilterChip(
+                        selected = filtroTipo == FiltroTipo.CANCIONES,
+                        onClick = {
+                            viewModel.onFiltroTipoCambiado(
+                                if (filtroTipo == FiltroTipo.CANCIONES) FiltroTipo.TODOS else FiltroTipo.CANCIONES
+                            )
+                        },
+                        label = { Text("Canciones") }
                     )
                     FilterChip(
                         selected = soloFavoritos,
@@ -577,15 +597,19 @@ fun HimnoCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${himno.numero}. ${himno.titulo}",
+                    text = himno.etiquetaLista(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (himno.tono.isNotBlank()) {
+                val subtitulo = buildList {
+                    if (himno.esCancion()) add("Canción")
+                    if (himno.tono.isNotBlank()) add("Tono: ${himno.tono}")
+                }.joinToString("  •  ")
+                if (subtitulo.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Tono: ${himno.tono}",
+                        text = subtitulo,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

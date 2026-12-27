@@ -13,6 +13,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
+enum class FiltroTipo {
+    TODOS,
+    HIMNOS,
+    CANCIONES
+}
+
 class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
 
     private val _textoBusqueda = MutableStateFlow("")
@@ -24,6 +30,9 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
     private val _soloPendientes = MutableStateFlow(false)
     val soloPendientes = _soloPendientes.asStateFlow()
 
+    private val _filtroTipo = MutableStateFlow(FiltroTipo.TODOS)
+    val filtroTipo = _filtroTipo.asStateFlow()
+
     val todosLosHimnos = dao.obtenerTodos().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
@@ -34,18 +43,24 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
         dao.obtenerTodos(),
         textoBusqueda,
         soloFavoritos,
-        soloPendientes
-    ) { lista, texto, favoritos, pendientes ->
+        soloPendientes,
+        filtroTipo
+    ) { lista, texto, favoritos, pendientes, tipo ->
         val consulta = normalizarTexto(texto.trim())
         lista.filter { himno ->
             val cumpleFavorito = !favoritos || himno.esFavorito
             val cumplePendiente = !pendientes || !himno.revisado
+            val cumpleTipo = when (tipo) {
+                FiltroTipo.TODOS -> true
+                FiltroTipo.HIMNOS -> himno.numero > 0
+                FiltroTipo.CANCIONES -> himno.numero <= 0
+            }
             val cumpleBusqueda = consulta.isEmpty() ||
-                himno.numero.toString().contains(consulta) ||
+                (himno.numero > 0 && himno.numero.toString().contains(consulta)) ||
                 normalizarTexto(himno.titulo).contains(consulta) ||
                 normalizarTexto(himno.tono).contains(consulta) ||
                 normalizarTexto(himno.letraConAcordes).contains(consulta)
-            cumpleFavorito && cumplePendiente && cumpleBusqueda
+            cumpleFavorito && cumplePendiente && cumpleTipo && cumpleBusqueda
         }
     }.stateIn(
         scope = viewModelScope,
@@ -59,12 +74,26 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
 
     fun onSoloFavoritosCambiado(soloFavoritos: Boolean) {
         _soloFavoritos.value = soloFavoritos
-        if (soloFavoritos) _soloPendientes.value = false
+        if (soloFavoritos) {
+            _soloPendientes.value = false
+            _filtroTipo.value = FiltroTipo.TODOS
+        }
     }
 
     fun onSoloPendientesCambiado(soloPendientes: Boolean) {
         _soloPendientes.value = soloPendientes
-        if (soloPendientes) _soloFavoritos.value = false
+        if (soloPendientes) {
+            _soloFavoritos.value = false
+            _filtroTipo.value = FiltroTipo.TODOS
+        }
+    }
+
+    fun onFiltroTipoCambiado(tipo: FiltroTipo) {
+        _filtroTipo.value = tipo
+        if (tipo != FiltroTipo.TODOS) {
+            _soloFavoritos.value = false
+            _soloPendientes.value = false
+        }
     }
 
     fun obtenerHimnoPorId(id: Int): Flow<Himno?> {

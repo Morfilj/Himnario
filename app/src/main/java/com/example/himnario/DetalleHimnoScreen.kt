@@ -561,7 +561,7 @@ fun DetalleHimnoScreen(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "#${himnoActual.numero}",
+                            text = if (himnoActual.numero > 0) "#${himnoActual.numero}" else "♪",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer

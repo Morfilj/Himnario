@@ -100,7 +100,7 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
 
     LaunchedEffect(himno?.id) {
         if (!inicializado && himno != null) {
-            numero = himno!!.numero.toString()
+            numero = if (himno!!.numero > 0) himno!!.numero.toString() else ""
             titulo = himno!!.titulo
             letraConAcordes = himno!!.letraConAcordes
             tono = himno!!.tono
@@ -108,8 +108,9 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
         }
     }
 
-    val numeroInt = numero.trim().toIntOrNull()
-    val numeroValido = numeroInt != null && numeroInt > 0
+    val numeroLimpio = numero.trim()
+    val numeroInt = if (numeroLimpio.isEmpty()) 0 else numeroLimpio.toIntOrNull()
+    val numeroValido = numeroInt != null && numeroInt >= 0
     val formularioValido = numeroValido && titulo.isNotBlank() && letraConAcordes.isNotBlank()
 
     val acordesDeLaCancion = remember(letraConAcordes, acordesPersonalizados) {
@@ -122,7 +123,7 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
         if (!formularioValido || guardando) return
         guardando = true
         val himnoActualizado = himnoActual.copy(
-            numero = numeroInt!!,
+            numero = numeroInt ?: 0,
             titulo = titulo.trim(),
             letraConAcordes = letraConAcordes,
             tono = tono.trim(),
@@ -401,10 +402,10 @@ fun EditarHimnoScreen(himnoId: Int, onNavigateBack: () -> Unit) {
                         OutlinedTextField(
                             value = numero,
                             onValueChange = { numero = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Número") },
+                            label = { Text("Número (opcional — vacío para canción)") },
                             isError = numero.isNotEmpty() && !numeroValido,
                             supportingText = if (numero.isNotEmpty() && !numeroValido) {
-                                { Text("Ingresa un número mayor a 0") }
+                                { Text("Ingresa un número válido o déjalo vacío") }
                             } else null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,

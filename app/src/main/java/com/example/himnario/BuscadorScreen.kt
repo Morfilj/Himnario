@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
@@ -278,14 +279,20 @@ fun BuscadorScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 6.dp),
+                        .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextField(
                         value = textoBusqueda,
                         onValueChange = viewModel::onTextoBusquedaCambiado,
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("Buscar por número, título o letra...") },
+                        placeholder = {
+                            Text(
+                                text = "Buscar himno o canción...",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,

@@ -1,7 +1,7 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
-  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/v1.0/app-publico-release.apk",
+  "versionCode": 2,
+  "versionName": "1.1",
+  "apkUrl": "https://github.com/Morfilj/Himnario/releases/download/1.1/app-publico-release.apk",
   "adminApkUrl": "",
-  "notas": "Primera versión pública de Himnario con sincronización offline, listas del día, auto-scroll, Modo Escenario y canciones sin número."
+  "notas": "• Barra de búsqueda más compacta\n• Tarjetas de himnos más pequeñas\n• Tamaño de letra guardado automáticamente\n• Zoom con pellizco (dos dedos) en la letra"
 }

@@ -1,5 +1,8 @@
 package com.example.himnario
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,11 +36,16 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.launch
 
 /**
  * Configuración del flavor `admin`: app de autor con herramientas de edición,
- * Mover acordes, importación/exportación, publicación en GitHub y borrado.
+ * Mover acordes, importación/exportación, Google Sign-In, publicación en GitHub y borrado.
  */
 object FlavorConfig {
     const val IS_ADMIN = true
@@ -70,14 +79,66 @@ fun AdminPublishDialog(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val auth = remember { FirebaseAuth.getInstance() }
 
     var versionTexto by remember { mutableStateOf("") }
     var notaCommit by remember { mutableStateOf("") }
     var tokenInput by remember { mutableStateOf("") }
     var mostrarCampoToken by remember { mutableStateOf(false) }
     var publicando by remember { mutableStateOf(false) }
+    var correoAdmin by remember { mutableStateOf(auth.currentUser?.email) }
+    var errorAuth by remember { mutableStateOf<String?>(null) }
 
     val tokenGuardado = remember(visible) { AdminPublisher.getSavedToken(context) }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            errorAuth = "Inicio de sesión cancelado."
+            return@rememberLauncherForActivityResult
+        }
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val account = task.getResult(ApiException::class.java)
+            val idToken = account.idToken
+            if (idToken.isNullOrBlank()) {
+                errorAuth = "Falta default_web_client_id en google-services.json."
+                return@rememberLauncherForActivityResult
+            }
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            auth.signInWithCredential(credential)
+                .addOnSuccessListener {
+                    correoAdmin = auth.currentUser?.email
+                    errorAuth = null
+                }
+                .addOnFailureListener { e ->
+                    errorAuth = "Error de Firebase Auth: ${e.message ?: "desconocido"}"
+                }
+        } catch (e: ApiException) {
+            errorAuth = "No se pudo iniciar sesión (código ${e.statusCode}). Verifica el SHA-1 en Firebase."
+        }
+    }
+
+    fun iniciarSesionGoogle() {
+        errorAuth = null
+        val clientIdRes = context.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            context.packageName
+        )
+        if (clientIdRes == 0) {
+            errorAuth = "Agrega tu SHA-1 en Firebase y vuelve a bajar app/google-services.json."
+            return
+        }
+        val webClientId = context.getString(clientIdRes)
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(webClientId)
+            .requestEmail()
+            .build()
+        val client = GoogleSignIn.getClient(context, gso)
+        googleSignInLauncher.launch(client.signInIntent)
+    }
 
     LaunchedEffect(visible) {
         if (visible) {
@@ -87,6 +148,8 @@ fun AdminPublishDialog(
             tokenInput = tokenGuardado
             mostrarCampoToken = tokenGuardado.isEmpty()
             publicando = false
+            correoAdmin = auth.currentUser?.email
+            errorAuth = null
         }
     }
 
@@ -96,14 +159,55 @@ fun AdminPublishDialog(
 
     AlertDialog(
         onDismissRequest = { if (!publicando) onDismiss() },
-        title = { Text("Publicar en GitHub") },
+        title = { Text("Publicar en GitHub y Firebase") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Reemplazará catalogo/himnos.json (${himnos.size} himnos) en GitHub.",
+                    text = "Reemplazará catalogo/himnos.json (${himnos.size} himnos) en GitHub y actualizará la versión en Firebase.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // Estado de sesión Google (Admin para actualizar version en Firestore)
+                if (!correoAdmin.isNullOrBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Firebase: $correoAdmin ✓",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                auth.signOut()
+                                correoAdmin = null
+                            },
+                            enabled = !publicando
+                        ) {
+                            Text("Salir")
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { iniciarSesionGoogle() },
+                        enabled = !publicando,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Entrar con Google (para Firebase)")
+                    }
+                }
+
+                if (!errorAuth.isNullOrBlank()) {
+                    Text(
+                        text = errorAuth!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
                 OutlinedTextField(
                     value = versionTexto,
@@ -143,7 +247,7 @@ fun AdminPublishDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Token guardado en este celular ✓",
+                            text = "Token GitHub guardado ✓",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -164,7 +268,7 @@ fun AdminPublishDialog(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(
-                            text = "Subiendo catálogo a GitHub...",
+                            text = "Publicando...",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

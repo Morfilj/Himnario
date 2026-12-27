@@ -2,11 +2,13 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Catálogo público de himnos: solo lectura pública (versión y URL del JSON en GitHub).
-    // Nadie desde la app pública puede modificar ni borrar este documento.
+    // Catálogo público de himnos: cualquiera puede leer la versión y URL del JSON en GitHub.
+    // Solo el administrador autenticado (javiermorfil84@gmail.com) puede actualizarla.
     match /catalogo/{docId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if request.auth != null
+                   && request.auth.token.email == "javiermorfil84@gmail.com"
+                   && request.auth.token.email_verified == true;
     }
 
     // Denegar cualquier otra ruta por defecto.

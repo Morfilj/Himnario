@@ -83,4 +83,8 @@ dependencies {
     // Firebase (Firestore solo para leer versión y URL del catálogo en GitHub)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
+
+    // Firebase Auth + Google Sign-In SOLO en el APK `admin` (0 bytes en `publico`)
+    "adminImplementation"(libs.firebase.auth)
+    "adminImplementation"(libs.play.services.auth)
 }

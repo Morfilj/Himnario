@@ -52,7 +52,8 @@ object AppUpdateManager {
 
     suspend fun checkForUpdate(context: Context): AppUpdateInfo? = withContext(Dispatchers.IO) {
         try {
-            val jsonText = downloadString(VERSION_JSON_URL)
+            val urlSinCache = "$VERSION_JSON_URL?t=${System.currentTimeMillis()}"
+            val jsonText = downloadString(urlSinCache)
             val obj = JSONObject(jsonText)
             val remoteCode = obj.optLong("versionCode", 0L)
             val remoteName = obj.optString("versionName", remoteCode.toString()).trim()

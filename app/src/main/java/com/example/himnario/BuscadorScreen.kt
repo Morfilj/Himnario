@@ -139,7 +139,7 @@ fun BuscadorScreen(
 
     fun buscarActualizaciones() {
         scope.launch {
-            snackbarHostState.showSnackbar("Buscando actualizaciones...")
+            launch { snackbarHostState.showSnackbar("Buscando actualizaciones...") }
             val nuevaApp = AppUpdateManager.checkForUpdate(context)
             if (nuevaApp != null) {
                 actualizacionApp = nuevaApp

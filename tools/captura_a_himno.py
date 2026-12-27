@@ -11,6 +11,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,32 +21,76 @@ from google.genai import types
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_OUTPUT = SCRIPT_DIR / "himnos_importar.json"
 MAX_RETRIES = 3
 RETRY_BASE_SECONDS = 3
 
-PROMPT = """Analiza esta captura de pantalla de un himno o canción cristiana con acordes y conviértela a formato ChordPro con MÁXIMA precisión.
+SINGLE_CHORD_PATTERN = re.compile(
+    r"^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d*(?:[#b]\d+)*(?:/[A-G][#b]?)?$"
+)
+CHORD_MATCH_REGEX = re.compile(r"\S+")
+
+PROMPT = """Transcribe esta captura de pantalla de un himno o canción cristiana con acordes.
+
+NO pongas corchetes [ ]. Solo copia el texto TAL COMO SE VE en la imagen, con cada línea de acordes ARRIBA de su línea de letra usando espacios para mantener la alineación vertical exacta.
+
+Devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:
+- "numero": número entero del himno si aparece en la imagen; si no aparece, usa 0.
+- "titulo": título completo tal como aparece (incluyendo notas entre paréntesis como "(Solemne)"), sin el número inicial.
+- "tono": tonalidad principal en cifrado americano (ej: "G", "C", "Am", "Eb", "F#m"). Si ves cifrado latino (Do, Re, Mi, Fa, Sol, La, Si), conviértelo a americano (C, D, E, F, G, A, B).
+- "textoPlano": el contenido completo en texto plano con saltos de línea "\\n", donde cada acorde queda en su propia línea directamente ENCIMA de la sílaba/letra que le corresponde en la línea siguiente.
 
 Reglas estrictas:
-1. Devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:
-   - "numero": número entero del himno si aparece en la imagen; si no aparece, usa 0.
-   - "titulo": título completo tal como aparece (incluyendo notas entre paréntesis como "(Solemne)"), sin el número inicial.
-   - "tono": tonalidad principal en cifrado americano (ej: "G", "C", "Am", "Eb", "F#m"). Si ves cifrado latino (Do, Re, Mi, Fa, Sol, La, Si), conviértelo a americano (C, D, E, F, G, A, B).
-   - "letraConAcordes": letra completa en formato ChordPro, manteniendo TODOS los acordes, números de estrofa y etiquetas ("Coro", "Puente", etc.).
-2. ALINEACIÓN EXACTA (muy importante):
-   - Mira la posición horizontal (columna) del PRIMER carácter de cada acorde en la línea de acordes.
-   - Inserta `[Acorde]` EXACTAMENTE antes de la letra/sílaba que está verticalmente debajo de ese acorde.
-   - Si el acorde está encima de un espacio o antes de una palabra, pon `[Acorde]` justo antes de esa palabra (NO lo corras hacia la derecha ni a la izquierda).
-   - NO omitas NINGÚN acorde. Antes de responder, verifica línea por línea que la cantidad de acordes en `letraConAcordes` sea IDÉNTICA a la de la imagen.
-3. Conserva:
-   - Los números de estrofa al inicio de la línea (ej: "1 ", "2 ", "3 ", "4 ").
-   - Las etiquetas de sección en su propia línea (ej: "Coro").
-   - Las tildes, signos de puntuación y saltos de línea originales.
-   - Una línea en blanco ("\\n\\n") entre estrofas/coro.
+1. Conserva la alineación vertical con espacios (cada acorde justo encima de la letra donde suena).
+2. NO omitas NINGÚN acorde. Verifica línea por línea que todos los acordes de la imagen estén en `textoPlano`.
+3. Conserva números de estrofa ("1 ", "2 ", "3 ", "4 "), etiquetas ("Coro", "Puente", etc.), tildes y líneas en blanco entre estrofas.
 4. Convierte TODOS los acordes a cifrado americano (C, D, E, F, G, A, B, con m, 7, maj7, sus4, # o b si aplica).
-5. No inventes ni agregues acordes que no estén en la imagen.
-6. No agregues texto fuera del JSON."""
+5. No inventes acordes ni agregues texto fuera del JSON."""
+
+
+def is_chord_line(line: str) -> bool:
+    tokens = line.strip().split()
+    if not tokens:
+        return False
+    return all(SINGLE_CHORD_PATTERN.match(tok) for tok in tokens)
+
+
+def merge_chord_and_lyric_line(chord_line: str, lyric_line: str) -> str:
+    matches = list(CHORD_MATCH_REGEX.finditer(chord_line))
+    if not matches:
+        return lyric_line
+
+    chars = list(lyric_line)
+    max_pos = matches[-1].start()
+    if len(chars) < max_pos:
+        chars.extend([" "] * (max_pos - len(chars)))
+
+    # Insertar de derecha a izquierda para no desplazar posiciones previas
+    for match in reversed(matches):
+        pos = min(max(match.start(), 0), len(chars))
+        chars.insert(pos, f"[{match.group(0)}]")
+
+    return "".join(chars).rstrip()
+
+
+def convert_chord_over_lyric_to_chordpro(text: str) -> str:
+    lines = text.splitlines()
+    output: list[str] = []
+    i = 0
+
+    while i < len(lines):
+        current = lines[i]
+        nxt = lines[i + 1] if i + 1 < len(lines) else None
+
+        if is_chord_line(current) and nxt is not None and nxt.strip() and not is_chord_line(nxt):
+            output.append(merge_chord_and_lyric_line(current, nxt))
+            i += 2
+        else:
+            output.append(current)
+            i += 1
+
+    return "\n".join(output)
 
 
 def cargar_json_existente(output_path: Path) -> list[dict]:
@@ -126,7 +171,11 @@ def convertir_imagen(client: genai.Client, img_path: Path, model: str) -> dict:
 
     titulo = str(data.get("titulo", "")).strip() or img_path.stem.upper()
     tono = str(data.get("tono", "")).strip()
-    letra = str(data.get("letraConAcordes", "")).strip()
+    texto_plano = str(data.get("textoPlano", "")).strip()
+    if texto_plano:
+        letra = convert_chord_over_lyric_to_chordpro(texto_plano).strip()
+    else:
+        letra = str(data.get("letraConAcordes", "")).strip()
     try:
         numero = int(data.get("numero", 0) or 0)
     except (ValueError, TypeError):

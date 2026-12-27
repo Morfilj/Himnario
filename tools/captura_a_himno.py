@@ -12,14 +12,18 @@ import json
 import mimetypes
 import os
 import sys
+import time
 from pathlib import Path
 
 from google import genai
 from google.genai import types
 
+SCRIPT_DIR = Path(__file__).resolve().parent
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 DEFAULT_MODEL = "gemini-2.5-flash"
-DEFAULT_OUTPUT = "himnos_importar.json"
+DEFAULT_OUTPUT = SCRIPT_DIR / "himnos_importar.json"
+MAX_RETRIES = 3
+RETRY_BASE_SECONDS = 3
 
 PROMPT = """Analiza esta imagen de un himno o canción cristiana con acordes y conviértela a formato ChordPro.
 
@@ -65,6 +69,14 @@ def obtener_imagenes(entrada: Path) -> list[Path]:
     raise FileNotFoundError(f"No existe la ruta: {entrada}")
 
 
+def _es_error_temporal(error: Exception) -> bool:
+    texto = str(error).lower()
+    return any(
+        clave in texto
+        for clave in ("503", "429", "unavailable", "resource_exhausted", "high demand", "overloaded")
+    )
+
+
 def convertir_imagen(client: genai.Client, img_path: Path, model: str) -> dict:
     mime_type, _ = mimetypes.guess_type(img_path.name)
     if not mime_type:
@@ -72,17 +84,28 @@ def convertir_imagen(client: genai.Client, img_path: Path, model: str) -> dict:
 
     image_bytes = img_path.read_bytes()
 
-    response = client.models.generate_content(
-        model=model,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            PROMPT,
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.1,
-        ),
-    )
+    response = None
+    for intento in range(1, MAX_RETRIES + 2):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                    PROMPT,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            break
+        except Exception as e:
+            if intento <= MAX_RETRIES and _es_error_temporal(e):
+                espera = RETRY_BASE_SECONDS * (2 ** (intento - 1))
+                print(f"  Servidor ocupado, reintentando en {espera}s (intento {intento}/{MAX_RETRIES})...")
+                time.sleep(espera)
+            else:
+                raise
 
     raw_text = (response.text or "").strip()
     if not raw_text:

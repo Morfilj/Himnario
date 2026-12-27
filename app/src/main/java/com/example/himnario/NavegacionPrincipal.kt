@@ -32,6 +32,9 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
                     if (FlavorConfig.IS_ADMIN) {
                         navController.navigate(Destinos.PANTALLA_AGREGAR)
                     }
+                },
+                onListasClick = {
+                    navController.navigate(Destinos.PANTALLA_LISTAS)
                 }
             )
         }
@@ -45,6 +48,45 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
                 himnoId = himnoId,
                 onNavigateBack = { navController.popBackStack() },
                 onEditClick = {
+                    if (FlavorConfig.IS_ADMIN) {
+                        navController.navigate(Destinos.editar(himnoId))
+                    }
+                }
+            )
+        }
+
+        composable(Destinos.PANTALLA_LISTAS) {
+            ListasScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenLista = { listaId ->
+                    navController.navigate(Destinos.detalleLista(listaId))
+                }
+            )
+        }
+
+        composable(
+            route = Destinos.PANTALLA_DETALLE_LISTA,
+            arguments = listOf(navArgument(Destinos.ARG_LISTA_ID) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val listaId = backStackEntry.arguments?.getInt(Destinos.ARG_LISTA_ID) ?: 0
+            DetalleListaScreen(
+                listaId = listaId,
+                onNavigateBack = { navController.popBackStack() },
+                onPresentar = { id ->
+                    navController.navigate(Destinos.presentacion(id))
+                }
+            )
+        }
+
+        composable(
+            route = Destinos.PANTALLA_PRESENTACION,
+            arguments = listOf(navArgument(Destinos.ARG_LISTA_ID) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val listaId = backStackEntry.arguments?.getInt(Destinos.ARG_LISTA_ID) ?: 0
+            PresentacionScreen(
+                listaId = listaId,
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { himnoId ->
                     if (FlavorConfig.IS_ADMIN) {
                         navController.navigate(Destinos.editar(himnoId))
                     }

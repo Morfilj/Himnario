@@ -66,18 +66,21 @@ import kotlinx.coroutines.delay
 @Composable
 fun DetalleHimnoScreen(
     himnoId: Int,
+    initialOffset: Int = 0,
     onNavigateBack: () -> Unit,
     onEditClick: () -> Unit
 ) {
-    val application = LocalContext.current.applicationContext as HimnarioApp
+    val context = LocalContext.current
+    val application = context.applicationContext as HimnarioApp
     val viewModel: HimnarioViewModel = viewModel(
         factory = HimnarioViewModelFactory(application.database.himnoDao())
     )
 
     val himno by viewModel.obtenerHimnoPorId(himnoId).collectAsState(initial = null)
 
-    var semitonos by remember { mutableIntStateOf(0) }
+    var semitonos by remember(himnoId, initialOffset) { mutableIntStateOf(initialOffset) }
     var mostrarAcordes by remember { mutableStateOf(true) }
+    var usarNotacionLatina by remember { mutableStateOf(NotationPrefs.isLatin(context)) }
     var tamanoFuente by remember { mutableFloatStateOf(14.5f) }
     var cargaFinalizada by remember { mutableStateOf(false) }
 
@@ -101,9 +104,13 @@ fun DetalleHimnoScreen(
     val usarBemoles = remember(himnoActual?.tono) {
         ChordUtils.prefersFlats(himnoActual?.tono.orEmpty())
     }
-    val tonoActual = remember(himnoActual?.tono, semitonos, usarBemoles) {
+    val tonoActual = remember(himnoActual?.tono, semitonos, usarBemoles, usarNotacionLatina) {
         val base = himnoActual?.tono.orEmpty()
-        if (base.isBlank()) "" else ChordUtils.transposeChord(base, semitonos, usarBemoles)
+        if (base.isBlank()) ""
+        else ChordUtils.formatChord(
+            ChordUtils.transposeChord(base, semitonos, usarBemoles),
+            usarNotacionLatina
+        )
     }
 
     Scaffold(
@@ -129,7 +136,7 @@ fun DetalleHimnoScreen(
                         }
 
                         if (himnoActual != null) {
-                            // Selector compacto de Tono / Transposición
+                            // Selector compacto de Tono / Transposición + Notación
                             Box {
                                 ToolbarPill(
                                     text = if (tonoActual.isNotBlank()) tonoActual else formatOffset(semitonos),
@@ -142,7 +149,7 @@ fun DetalleHimnoScreen(
                                 ) {
                                     Column(
                                         modifier = Modifier
-                                            .width(230.dp)
+                                            .width(240.dp)
                                             .padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Text(
@@ -179,6 +186,55 @@ fun DetalleHimnoScreen(
                                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                                             ) {
                                                 Text("Restablecer tono original")
+                                            }
+                                        }
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 6.dp),
+                                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                        )
+                                        Text(
+                                            text = "Notación de acordes",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            TextButton(
+                                                onClick = {
+                                                    usarNotacionLatina = false
+                                                    NotationPrefs.setLatin(context, false)
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    text = "C D E",
+                                                    fontWeight = if (!usarNotacionLatina) FontWeight.Bold else FontWeight.Normal,
+                                                    color = if (!usarNotacionLatina) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
+                                            }
+                                            TextButton(
+                                                onClick = {
+                                                    usarNotacionLatina = true
+                                                    NotationPrefs.setLatin(context, true)
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    text = "Do Re Mi",
+                                                    fontWeight = if (usarNotacionLatina) FontWeight.Bold else FontWeight.Normal,
+                                                    color = if (usarNotacionLatina) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
                                             }
                                         }
                                     }
@@ -307,8 +363,18 @@ fun DetalleHimnoScreen(
             return@Scaffold
         }
 
-        val letraTranspuesta = remember(himnoActual.letraConAcordes, semitonos, usarBemoles) {
-            ChordUtils.transposeLyrics(himnoActual.letraConAcordes, semitonos, usarBemoles)
+        val letraTranspuesta = remember(
+            himnoActual.letraConAcordes,
+            semitonos,
+            usarBemoles,
+            usarNotacionLatina
+        ) {
+            val transpuesta = ChordUtils.transposeLyrics(
+                himnoActual.letraConAcordes,
+                semitonos,
+                usarBemoles
+            )
+            ChordUtils.formatLyricsNotation(transpuesta, usarNotacionLatina)
         }
         val lineas = remember(letraTranspuesta) { letraTranspuesta.lines() }
 
@@ -350,10 +416,11 @@ fun DetalleHimnoScreen(
 
             val metaParts = buildList {
                 if (himnoActual.tono.isNotBlank()) {
+                    val tonoOriginal = ChordUtils.formatChord(himnoActual.tono, usarNotacionLatina)
                     if (semitonos == 0) {
-                        add("Tono: ${himnoActual.tono}")
+                        add("Tono: $tonoOriginal")
                     } else {
-                        add("Tono: $tonoActual (original: ${himnoActual.tono})")
+                        add("Tono: $tonoActual (original: $tonoOriginal)")
                     }
                 }
                 add(if (mostrarAcordes) "Acordes visibles" else "Solo letra")

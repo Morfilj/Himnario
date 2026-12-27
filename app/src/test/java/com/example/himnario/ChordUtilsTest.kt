@@ -109,4 +109,22 @@ class ChordUtilsTest {
         assertEquals("[G]Sublime [C]gracia fiel", updated)
         assertEquals(1, newIndex)
     }
+
+    @Test
+    fun toLatinNotation_convertsChordsAndSlashChords() {
+        assertEquals("Sol", ChordUtils.toLatinNotation("G"))
+        assertEquals("Fa#m7", ChordUtils.toLatinNotation("F#m7"))
+        assertEquals("Sol/Si", ChordUtils.toLatinNotation("G/B"))
+        assertEquals("Mib", ChordUtils.toLatinNotation("Eb"))
+    }
+
+    @Test
+    fun formatLyricsNotation_convertsAllBracketedChords() {
+        val input = "[G]Te loamos, oh, [C]Dios, [Em]hoy [D7]aquí"
+        assertEquals(
+            "[Sol]Te loamos, oh, [Do]Dios, [Mim]hoy [Re7]aquí",
+            ChordUtils.formatLyricsNotation(input, useLatin = true)
+        )
+        assertEquals(input, ChordUtils.formatLyricsNotation(input, useLatin = false))
+    }
 }

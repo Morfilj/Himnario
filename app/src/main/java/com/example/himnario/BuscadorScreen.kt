@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Sync
@@ -75,7 +78,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun BuscadorScreen(
     onHimnoClick: (Int) -> Unit,
-    onAddClick: () -> Unit
+    onAddClick: () -> Unit,
+    onListasClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as HimnarioApp
@@ -366,10 +370,11 @@ fun BuscadorScreen(
                     }
                 }
 
-                // Filtros rápidos: Todos / Favoritos / Pendientes (solo Admin)
+                // Filtros rápidos: Todos / Favoritos / Listas / Pendientes (solo Admin)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -389,6 +394,18 @@ fun BuscadorScreen(
                             Icon(
                                 imageVector = if (soloFavoritos) Icons.Default.Star else Icons.Outlined.StarBorder,
                                 contentDescription = null
+                            )
+                        }
+                    )
+                    FilterChip(
+                        selected = false,
+                        onClick = onListasClick,
+                        label = { Text("Listas") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.QueueMusic,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     )

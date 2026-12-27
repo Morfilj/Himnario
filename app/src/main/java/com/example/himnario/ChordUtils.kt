@@ -301,6 +301,52 @@ object ChordUtils {
         return buildChordProLine(lyric, updated) to insertPos
     }
 
+    private val LATIN_NOTES = mapOf(
+        "C" to "Do",
+        "D" to "Re",
+        "E" to "Mi",
+        "F" to "Fa",
+        "G" to "Sol",
+        "A" to "La",
+        "B" to "Si"
+    )
+
+    /**
+     * Convierte un acorde en cifrado americano (ej: "G/B", "F#m7") a notación latina ("Sol/Si", "Fa#m7").
+     */
+    fun toLatinNotation(chord: String): String {
+        val trimmed = chord.trim()
+        if (trimmed.isEmpty()) return trimmed
+
+        return trimmed.split("/").joinToString("/") { part ->
+            val match = SINGLE_CHORD_REGEX.matchEntire(part.trim()) ?: return@joinToString part.trim()
+            val root = match.groupValues[1]
+            val suffix = match.groupValues[2]
+            val letter = root.first().toString()
+            val accidental = root.substring(1)
+            val latin = LATIN_NOTES[letter] ?: letter
+            "$latin$accidental$suffix"
+        }
+    }
+
+    /**
+     * Formatea un acorde según la notación elegida (americano o Do Re Mi).
+     */
+    fun formatChord(chord: String, useLatin: Boolean): String {
+        return if (useLatin) toLatinNotation(chord) else chord.trim()
+    }
+
+    /**
+     * Convierte todos los acordes `[Acorde]` en un texto ChordPro a notación latina si `useLatin` es true.
+     */
+    fun formatLyricsNotation(lyricsWithChords: String, useLatin: Boolean): String {
+        if (!useLatin) return lyricsWithChords
+        return CHORD_TOKEN_REGEX.replace(lyricsWithChords) { match ->
+            val chord = match.groupValues[1]
+            "[${toLatinNotation(chord)}]"
+        }
+    }
+
     private fun transposeSinglePart(part: String, semitones: Int, useFlats: Boolean): String {
         val match = SINGLE_CHORD_REGEX.matchEntire(part) ?: return part
         val root = match.groupValues[1]

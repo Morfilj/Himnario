@@ -25,18 +25,27 @@ DEFAULT_OUTPUT = SCRIPT_DIR / "himnos_importar.json"
 MAX_RETRIES = 3
 RETRY_BASE_SECONDS = 3
 
-PROMPT = """Analiza esta imagen de un himno o canción cristiana con acordes y conviértela a formato ChordPro.
+PROMPT = """Analiza esta captura de pantalla de un himno o canción cristiana con acordes y conviértela a formato ChordPro con MÁXIMA precisión.
 
 Reglas estrictas:
 1. Devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:
    - "numero": número entero del himno si aparece en la imagen; si no aparece, usa 0.
-   - "titulo": título del himno en mayúsculas o tal como aparece, sin el número.
-   - "tono": tonalidad principal en cifrado americano (ej: "G", "C", "Am", "F#m"). Si ves cifrado latino (Do, Re, Mi, Fa, Sol, La, Si), conviértelo a americano (C, D, E, F, G, A, B).
-   - "letraConAcordes": letra completa en formato ChordPro, colocando cada acorde entre corchetes justo antes de la sílaba o palabra sobre la que cae (ej: "[G]Te loamos, oh, [C]Dios,\\ncon [G]una voz u[D]nida").
-2. Convierte TODOS los acordes a cifrado americano (C, D, E, F, G, A, B, con m, 7, maj7, sus4, # o b si aplica).
-3. Separa estrofas/coro con una línea en blanco ("\\n\\n").
-4. No inventes ni agregues acordes que no estén en la imagen.
-5. No agregues texto fuera del JSON."""
+   - "titulo": título completo tal como aparece (incluyendo notas entre paréntesis como "(Solemne)"), sin el número inicial.
+   - "tono": tonalidad principal en cifrado americano (ej: "G", "C", "Am", "Eb", "F#m"). Si ves cifrado latino (Do, Re, Mi, Fa, Sol, La, Si), conviértelo a americano (C, D, E, F, G, A, B).
+   - "letraConAcordes": letra completa en formato ChordPro, manteniendo TODOS los acordes, números de estrofa y etiquetas ("Coro", "Puente", etc.).
+2. ALINEACIÓN EXACTA (muy importante):
+   - Mira la posición horizontal (columna) del PRIMER carácter de cada acorde en la línea de acordes.
+   - Inserta `[Acorde]` EXACTAMENTE antes de la letra/sílaba que está verticalmente debajo de ese acorde.
+   - Si el acorde está encima de un espacio o antes de una palabra, pon `[Acorde]` justo antes de esa palabra (NO lo corras hacia la derecha ni a la izquierda).
+   - NO omitas NINGÚN acorde. Antes de responder, verifica línea por línea que la cantidad de acordes en `letraConAcordes` sea IDÉNTICA a la de la imagen.
+3. Conserva:
+   - Los números de estrofa al inicio de la línea (ej: "1 ", "2 ", "3 ", "4 ").
+   - Las etiquetas de sección en su propia línea (ej: "Coro").
+   - Las tildes, signos de puntuación y saltos de línea originales.
+   - Una línea en blanco ("\\n\\n") entre estrofas/coro.
+4. Convierte TODOS los acordes a cifrado americano (C, D, E, F, G, A, B, con m, 7, maj7, sus4, # o b si aplica).
+5. No inventes ni agregues acordes que no estén en la imagen.
+6. No agregues texto fuera del JSON."""
 
 
 def cargar_json_existente(output_path: Path) -> list[dict]:

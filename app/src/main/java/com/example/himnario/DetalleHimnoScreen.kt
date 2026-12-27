@@ -75,7 +75,7 @@ fun DetalleHimnoScreen(
 
     var semitonos by remember { mutableIntStateOf(0) }
     var mostrarAcordes by remember { mutableStateOf(true) }
-    var tamanoFuente by remember { mutableFloatStateOf(18f) }
+    var tamanoFuente by remember { mutableFloatStateOf(16f) }
     var cargaFinalizada by remember { mutableStateOf(false) }
 
     var menuTonoAbierto by remember { mutableStateOf(false) }
@@ -430,6 +430,8 @@ private fun ToolbarPill(
     }
 }
 
+private val SECTION_LABEL_REGEX = Regex("^(coro|estrofa|verso|puente|intro|final|pre-coro|precoro)\\b.*", RegexOption.IGNORE_CASE)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChordLine(
@@ -442,27 +444,41 @@ private fun ChordLine(
 
     if (!lineHasChords) {
         val plainText = remember(segments) { segments.joinToString("") { it.lyric } }
+        val isSectionHeader = remember(plainText) {
+            SECTION_LABEL_REGEX.matches(plainText.trim())
+        }
         Text(
             text = plainText,
             fontSize = fontSizeSp.sp,
+            fontWeight = if (isSectionHeader) FontWeight.Bold else FontWeight.Normal,
             lineHeight = (fontSizeSp * 1.4f).sp,
-            color = MaterialTheme.colorScheme.onBackground
+            color = if (isSectionHeader) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onBackground
+            }
         )
         return
     }
 
+    // Sin padding entre columnas para no partir palabras ("Se ñor" -> "Señor").
+    // El pequeño margen va solo a la derecha del texto del acorde para que dos
+    // acordes seguidos no se peguen.
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.Bottom
     ) {
-        segments.forEach { segment ->
-            Column(modifier = Modifier.padding(end = 2.dp)) {
+        segments.forEachIndexed { index, segment ->
+            val hasNextChord = index + 1 < segments.size && !segments[index + 1].chord.isNullOrBlank()
+            val chordPaddingEnd = if (hasNextChord && segment.lyric.length <= 2) 4.dp else 0.dp
+            Column {
                 Text(
                     text = segment.chord ?: "",
-                    fontSize = (fontSizeSp * 0.82f).sp,
+                    fontSize = (fontSizeSp * 0.85f).sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    lineHeight = (fontSizeSp * 1.0f).sp
+                    lineHeight = (fontSizeSp * 1.05f).sp,
+                    modifier = Modifier.padding(end = chordPaddingEnd)
                 )
                 Text(
                     text = segment.lyric.ifEmpty { " " },

@@ -53,6 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +78,7 @@ fun DetalleHimnoScreen(
 
     var semitonos by remember { mutableIntStateOf(0) }
     var mostrarAcordes by remember { mutableStateOf(true) }
-    var tamanoFuente by remember { mutableFloatStateOf(16f) }
+    var tamanoFuente by remember { mutableFloatStateOf(14.5f) }
     var cargaFinalizada by remember { mutableStateOf(false) }
 
     var menuTonoAbierto by remember { mutableStateOf(false) }
@@ -220,20 +223,20 @@ fun DetalleHimnoScreen(
                                         Slider(
                                             value = tamanoFuente,
                                             onValueChange = { tamanoFuente = it },
-                                            valueRange = 13f..30f
+                                            valueRange = 11f..26f
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             TextButton(onClick = {
-                                                tamanoFuente = (tamanoFuente - 2f).coerceAtLeast(13f)
+                                                tamanoFuente = (tamanoFuente - 1.5f).coerceAtLeast(11f)
                                             }) { Text("A-") }
-                                            TextButton(onClick = { tamanoFuente = 18f }) {
+                                            TextButton(onClick = { tamanoFuente = 14.5f }) {
                                                 Text("Normal")
                                             }
                                             TextButton(onClick = {
-                                                tamanoFuente = (tamanoFuente + 2f).coerceAtMost(30f)
+                                                tamanoFuente = (tamanoFuente + 1.5f).coerceAtMost(26f)
                                             }) { Text("A+") }
                                         }
                                     }
@@ -312,7 +315,7 @@ fun DetalleHimnoScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(horizontal = 14.dp, vertical = 18.dp)
         ) {
             // Encabezado del himno dentro de la hoja (estilo OnSong)
             Row(
@@ -431,8 +434,31 @@ private fun ToolbarPill(
 }
 
 private val SECTION_LABEL_REGEX = Regex("^(coro|estrofa|verso|puente|intro|final|pre-coro|precoro)\\b.*", RegexOption.IGNORE_CASE)
+private val VERSE_NUMBER_REGEX = Regex("^(\\d+[.)]?\\s+)")
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun buildAlignedChordAndLyric(segments: List<ChordSegment>): Pair<String, String> {
+    val chordBuilder = StringBuilder()
+    val lyricBuilder = StringBuilder()
+
+    for (segment in segments) {
+        val chord = segment.chord
+        if (!chord.isNullOrBlank()) {
+            // Si el acorde anterior aún no termina, agregar un espacio mínimo
+            if (chordBuilder.length > lyricBuilder.length) {
+                val gap = chordBuilder.length - lyricBuilder.length + 1
+                repeat(gap) { lyricBuilder.append(' ') }
+            }
+            while (chordBuilder.length < lyricBuilder.length) {
+                chordBuilder.append(' ')
+            }
+            chordBuilder.append(chord)
+        }
+        lyricBuilder.append(segment.lyric)
+    }
+
+    return chordBuilder.toString().trimEnd() to lyricBuilder.toString()
+}
+
 @Composable
 private fun ChordLine(
     line: String,
@@ -441,53 +467,75 @@ private fun ChordLine(
 ) {
     val segments = remember(line) { ChordUtils.parseLine(line) }
     val lineHasChords = showChords && segments.any { !it.chord.isNullOrBlank() }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val onBackgroundColor = MaterialTheme.colorScheme.onBackground
 
     if (!lineHasChords) {
         val plainText = remember(segments) { segments.joinToString("") { it.lyric } }
         val isSectionHeader = remember(plainText) {
             SECTION_LABEL_REGEX.matches(plainText.trim())
         }
+        val annotated = remember(plainText, isSectionHeader, primaryColor, onBackgroundColor) {
+            buildAnnotatedLyric(plainText, isSectionHeader, primaryColor, onBackgroundColor)
+        }
         Text(
-            text = plainText,
+            text = annotated,
             fontSize = fontSizeSp.sp,
+            fontFamily = FontFamily.Monospace,
             fontWeight = if (isSectionHeader) FontWeight.Bold else FontWeight.Normal,
-            lineHeight = (fontSizeSp * 1.4f).sp,
-            color = if (isSectionHeader) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            }
+            lineHeight = (fontSizeSp * 1.38f).sp
         )
         return
     }
 
-    // Sin padding entre columnas para no partir palabras ("Se ñor" -> "Señor").
-    // El pequeño margen va solo a la derecha del texto del acorde para que dos
-    // acordes seguidos no se peguen.
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        segments.forEachIndexed { index, segment ->
-            val hasNextChord = index + 1 < segments.size && !segments[index + 1].chord.isNullOrBlank()
-            val chordPaddingEnd = if (hasNextChord && segment.lyric.length <= 2) 4.dp else 0.dp
-            Column {
-                Text(
-                    text = segment.chord ?: "",
-                    fontSize = (fontSizeSp * 0.85f).sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    lineHeight = (fontSizeSp * 1.05f).sp,
-                    modifier = Modifier.padding(end = chordPaddingEnd)
-                )
-                Text(
-                    text = segment.lyric.ifEmpty { " " },
-                    fontSize = fontSizeSp.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    lineHeight = (fontSizeSp * 1.35f).sp
-                )
-            }
-        }
+    val (chordText, lyricText) = remember(segments) { buildAlignedChordAndLyric(segments) }
+    val annotatedLyric = remember(lyricText, primaryColor, onBackgroundColor) {
+        buildAnnotatedLyric(lyricText, false, primaryColor, onBackgroundColor)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = chordText,
+            fontSize = fontSizeSp.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = primaryColor,
+            lineHeight = (fontSizeSp * 1.15f).sp,
+            softWrap = false
+        )
+        Text(
+            text = annotatedLyric,
+            fontSize = fontSizeSp.sp,
+            fontFamily = FontFamily.Monospace,
+            lineHeight = (fontSizeSp * 1.32f).sp
+        )
+    }
+}
+
+private fun buildAnnotatedLyric(
+    text: String,
+    isSectionHeader: Boolean,
+    accentColor: androidx.compose.ui.graphics.Color,
+    baseColor: androidx.compose.ui.graphics.Color
+) = buildAnnotatedString {
+    if (isSectionHeader) {
+        pushStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Bold))
+        append(text)
+        pop()
+        return@buildAnnotatedString
+    }
+    val verseMatch = VERSE_NUMBER_REGEX.find(text)
+    if (verseMatch != null && verseMatch.range.first == 0) {
+        pushStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Bold))
+        append(verseMatch.value)
+        pop()
+        pushStyle(SpanStyle(color = baseColor))
+        append(text.substring(verseMatch.range.last + 1))
+        pop()
+    } else {
+        pushStyle(SpanStyle(color = baseColor))
+        append(text)
+        pop()
     }
 }
 

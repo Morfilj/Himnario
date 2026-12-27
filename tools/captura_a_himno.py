@@ -20,7 +20,7 @@ from google.genai import types
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_OUTPUT = SCRIPT_DIR / "himnos_importar.json"
 MAX_RETRIES = 3
 RETRY_BASE_SECONDS = 3

@@ -117,6 +117,7 @@ def main() -> int:
     )
     parser.add_argument(
         "entrada",
+        nargs="?",
         help="Ruta a una imagen (PNG/JPG/WEBP) o a una carpeta con varias capturas.",
     )
     parser.add_argument(
@@ -134,19 +135,31 @@ def main() -> int:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         print("Error: falta la variable de entorno GEMINI_API_KEY.")
+        print("En Windows (CMD):")
+        print('  setx GEMINI_API_KEY "tu_api_key_aqui"')
         print("En Windows (PowerShell):")
         print('  $env:GEMINI_API_KEY="tu_api_key_aqui"')
         print("Consigue tu clave gratis en: https://aistudio.google.com/apikey")
         return 1
 
+    entrada_str = (args.entrada or "").strip()
+    if not entrada_str:
+        entrada_str = input(
+            "Arrastra aquí la captura o carpeta con imágenes y pulsa Enter: "
+        ).strip().strip('"').strip("'")
+
+    if not entrada_str:
+        print("Error: no se indicó ninguna ruta.")
+        return 1
+
     try:
-        imagenes = obtener_imagenes(Path(args.entrada))
+        imagenes = obtener_imagenes(Path(entrada_str))
     except Exception as e:
         print(f"Error: {e}")
         return 1
 
     if not imagenes:
-        print(f"No se encontraron imágenes ({', '.join(sorted(SUPPORTED_EXTENSIONS))}) en {args.entrada}")
+        print(f"No se encontraron imágenes ({', '.join(sorted(SUPPORTED_EXTENSIONS))}) en {entrada_str}")
         return 1
 
     output_path = Path(args.out)

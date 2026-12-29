@@ -58,6 +58,7 @@ class HimnarioViewModel(private val dao: HimnoDao) : ViewModel() {
             val cumpleBusqueda = consulta.isEmpty() ||
                 (himno.numero > 0 && himno.numero.toString().contains(consulta)) ||
                 normalizarTexto(himno.titulo).contains(consulta) ||
+                normalizarTexto(himno.cantante).contains(consulta) ||
                 normalizarTexto(himno.tono).contains(consulta) ||
                 normalizarTexto(himno.letraConAcordes).contains(consulta)
             cumpleFavorito && cumplePendiente && cumpleTipo && cumpleBusqueda

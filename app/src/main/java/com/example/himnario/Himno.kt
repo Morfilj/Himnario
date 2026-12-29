@@ -12,7 +12,9 @@ data class Himno(
     val letraConAcordes: String,
     val tono: String,
     val esFavorito: Boolean = false,
-    val revisado: Boolean = false
+    val revisado: Boolean = false,
+    val cantante: String = "",
+    val tempo: String = ""
 )
 
 fun Himno.esCancion(): Boolean = numero <= 0

@@ -96,14 +96,18 @@ object CatalogSyncManager {
                     val cambiado = existente.numero != remoto.numero ||
                         existente.titulo != remoto.titulo ||
                         existente.tono != remoto.tono ||
-                        existente.letraConAcordes != remoto.letraConAcordes
+                        existente.letraConAcordes != remoto.letraConAcordes ||
+                        existente.cantante != remoto.cantante ||
+                        existente.tempo != remoto.tempo
                     if (cambiado) {
                         dao.actualizarHimno(
                             existente.copy(
                                 numero = remoto.numero,
                                 titulo = remoto.titulo,
                                 tono = remoto.tono,
-                                letraConAcordes = remoto.letraConAcordes
+                                letraConAcordes = remoto.letraConAcordes,
+                                cantante = remoto.cantante,
+                                tempo = remoto.tempo
                                 // esFavorito se conserva intacto
                             )
                         )

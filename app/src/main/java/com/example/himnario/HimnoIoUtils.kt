@@ -25,6 +25,8 @@ object HimnoIoUtils {
                 .put("letraConAcordes", himno.letraConAcordes)
                 .put("esFavorito", himno.esFavorito)
                 .put("revisado", himno.revisado)
+                .put("cantante", himno.cantante)
+                .put("tempo", himno.tempo)
             array.put(obj)
         }
         return array.toString(2)
@@ -51,6 +53,8 @@ object HimnoIoUtils {
             val tono = obj.optString("tono", "").trim()
             val esFavorito = obj.optBoolean("esFavorito", false)
             val revisado = obj.optBoolean("revisado", false)
+            val cantante = obj.optString("cantante", "").trim()
+            val tempo = obj.optString("tempo", "").trim()
             result.add(
                 Himno(
                     numero = numero,
@@ -58,7 +62,9 @@ object HimnoIoUtils {
                     letraConAcordes = letra,
                     tono = tono,
                     esFavorito = esFavorito,
-                    revisado = revisado
+                    revisado = revisado,
+                    cantante = cantante,
+                    tempo = tempo
                 )
             )
         }
@@ -74,6 +80,8 @@ object HimnoIoUtils {
         var titulo = fallbackTitle.trim().ifEmpty { "Himno sin título" }
         var tono = ""
         var numero = if (fallbackNumber > 0) fallbackNumber else 1
+        var cantante = ""
+        var tempo = ""
 
         val bodyLines = mutableListOf<String>()
 
@@ -86,6 +94,8 @@ object HimnoIoUtils {
                 when (key) {
                     "title", "t", "titulo" -> if (value.isNotEmpty()) titulo = value
                     "key", "k", "tono" -> tono = value
+                    "artist", "cantante", "autor", "author" -> cantante = value
+                    "tempo", "bpm" -> tempo = value
                     "number", "n", "numero" -> {
                         value.toIntOrNull()?.takeIf { it > 0 }?.let { numero = it }
                     }
@@ -107,7 +117,9 @@ object HimnoIoUtils {
             numero = numero,
             titulo = titulo,
             letraConAcordes = finalLyrics,
-            tono = tono
+            tono = tono,
+            cantante = cantante,
+            tempo = tempo
         )
     }
 

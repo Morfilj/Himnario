@@ -44,6 +44,8 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
     var titulo by remember { mutableStateOf("") }
     var letraConAcordes by remember { mutableStateOf("") }
     var tono by remember { mutableStateOf("") }
+    var cantante by remember { mutableStateOf("") }
+    var tempo by remember { mutableStateOf("") }
     var guardando by remember { mutableStateOf(false) }
 
     val numeroLimpio = numero.trim()
@@ -98,9 +100,25 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
+                value = cantante,
+                onValueChange = { cantante = it },
+                label = { Text("Cantante / Autor (opcional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
                 value = tono,
                 onValueChange = { tono = it },
                 label = { Text("Tono (ej: G, C, Dm)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = tempo,
+                onValueChange = { tempo = it },
+                label = { Text("Tempo (opcional, ej: 72 BPM)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -129,7 +147,9 @@ fun AgregarHimnoScreen(onNavigateBack: () -> Unit) {
                         numero = numeroInt ?: 0,
                         titulo = titulo.trim(),
                         letraConAcordes = letraConAcordes,
-                        tono = tono.trim()
+                        tono = tono.trim(),
+                        cantante = cantante.trim(),
+                        tempo = tempo.trim()
                     )
                     viewModel.insertarHimno(himno, onComplete = onNavigateBack)
                 },

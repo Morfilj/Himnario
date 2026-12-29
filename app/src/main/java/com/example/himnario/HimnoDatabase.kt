@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 @Database(
     entities = [Himno::class, ListaCulto::class, ListaCultoItem::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class HimnoDatabase : RoomDatabase() {
@@ -72,6 +72,13 @@ abstract class HimnoDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE himnos ADD COLUMN cantante TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE himnos ADD COLUMN tempo TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getDatabase(context: Context): HimnoDatabase {
             val appContext = context.applicationContext
             return INSTANCE ?: synchronized(this) {
@@ -80,7 +87,7 @@ abstract class HimnoDatabase : RoomDatabase() {
                     HimnoDatabase::class.java,
                     "himno_database"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

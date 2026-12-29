@@ -109,6 +109,10 @@ fun DetalleHimnoScreen(
     var semitonos by remember(himnoId, initialOffset) { mutableIntStateOf(initialOffset) }
     var mostrarAcordes by remember { mutableStateOf(true) }
     var usarNotacionLatina by remember { mutableStateOf(NotationPrefs.isLatin(context)) }
+    val chordColor = remember(context) { Color(ReaderAppearancePrefs.getChordColorArgb(context)) }
+    val lyricFontWeight = remember(context) {
+        ReaderAppearancePrefs.toFontWeight(ReaderAppearancePrefs.getLyricWeightMode(context))
+    }
     var tamanoFuente by remember { mutableFloatStateOf(NotationPrefs.getFontSize(context)) }
     val actualizarTamanoFuente: (Float) -> Unit = { nuevo ->
         val clamped = nuevo.coerceIn(11f, 26f)
@@ -600,6 +604,15 @@ fun DetalleHimnoScreen(
                     )
                 }
 
+                if (himnoActual.cantante.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = himnoActual.cantante,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = chordColor
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(6.dp))
 
                 val metaParts = buildList {
@@ -610,6 +623,9 @@ fun DetalleHimnoScreen(
                         } else {
                             add("Tono: $tonoActual (original: $tonoOriginal)")
                         }
+                    }
+                    if (himnoActual.tempo.isNotBlank()) {
+                        add("Tempo: ${himnoActual.tempo}")
                     }
                     add(if (mostrarAcordes) "Acordes visibles" else "Solo letra")
                 }
@@ -623,7 +639,7 @@ fun DetalleHimnoScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(
                     thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    color = chordColor.copy(alpha = 0.45f)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -635,7 +651,9 @@ fun DetalleHimnoScreen(
                         ChordLine(
                             line = linea,
                             showChords = mostrarAcordes,
-                            fontSizeSp = tamanoFuente
+                            fontSizeSp = tamanoFuente,
+                            chordColor = chordColor,
+                            lyricFontWeight = lyricFontWeight
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -797,25 +815,26 @@ private fun buildChunkChordLine(chunk: WordChordChunk): String {
 private fun ChordLine(
     line: String,
     showChords: Boolean,
-    fontSizeSp: Float
+    fontSizeSp: Float,
+    chordColor: Color = MaterialTheme.colorScheme.primary,
+    lyricFontWeight: FontWeight = FontWeight.Normal
 ) {
     val (plainLyric, placedChords) = remember(line) { ChordUtils.parsePlacedChords(line) }
     val lineHasChords = showChords && placedChords.isNotEmpty()
-    val primaryColor = MaterialTheme.colorScheme.primary
     val onBackgroundColor = MaterialTheme.colorScheme.onBackground
 
     if (!lineHasChords) {
         val isSectionHeader = remember(plainLyric) {
             SECTION_LABEL_REGEX.matches(plainLyric.trim())
         }
-        val annotated = remember(plainLyric, isSectionHeader, primaryColor, onBackgroundColor) {
-            buildAnnotatedLyric(plainLyric, isSectionHeader, primaryColor, onBackgroundColor)
+        val annotated = remember(plainLyric, isSectionHeader, chordColor, onBackgroundColor) {
+            buildAnnotatedLyric(plainLyric, isSectionHeader, chordColor, onBackgroundColor)
         }
         Text(
             text = annotated,
             fontSize = fontSizeSp.sp,
             fontFamily = FontFamily.Monospace,
-            fontWeight = if (isSectionHeader) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (isSectionHeader) FontWeight.Bold else lyricFontWeight,
             lineHeight = (fontSizeSp * 1.38f).sp
         )
         return
@@ -831,11 +850,11 @@ private fun ChordLine(
     ) {
         wordChunks.forEachIndexed { index, chunk ->
             val chordText = remember(chunk) { buildChunkChordLine(chunk) }
-            val annotatedLyric = remember(chunk.lyric, index, primaryColor, onBackgroundColor) {
+            val annotatedLyric = remember(chunk.lyric, index, chordColor, onBackgroundColor) {
                 buildAnnotatedLyric(
                     text = chunk.lyric,
                     isSectionHeader = false,
-                    accentColor = primaryColor,
+                    accentColor = chordColor,
                     baseColor = onBackgroundColor,
                     highlightVerseNumber = (index == 0)
                 )
@@ -846,7 +865,7 @@ private fun ChordLine(
                     fontSize = fontSizeSp.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    color = primaryColor,
+                    color = chordColor,
                     lineHeight = (fontSizeSp * 1.15f).sp,
                     softWrap = false
                 )
@@ -854,6 +873,7 @@ private fun ChordLine(
                     text = annotatedLyric,
                     fontSize = fontSizeSp.sp,
                     fontFamily = FontFamily.Monospace,
+                    fontWeight = lyricFontWeight,
                     lineHeight = (fontSizeSp * 1.32f).sp,
                     softWrap = false
                 )

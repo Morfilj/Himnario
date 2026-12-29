@@ -498,6 +498,50 @@ fun DetalleHimnoScreen(
                                     )
                                 }
 
+                                // Metrónomo compacto en barra superior (solo si el himno tiene tempo)
+                                if (bpm != null) {
+                                    val colorPulso = when {
+                                        !metronomoActivo -> MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                                        luzEncendida && pulsoActual == 4 -> Color(0xFFFF5252) // Pulso 4: rojo
+                                        luzEncendida -> Color(0xFF00E676) // Pulsos 1, 2, 3: verde
+                                        pulsoActual == 4 -> Color(0x66FF5252)
+                                        else -> Color(0x5500E676)
+                                    }
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Surface(
+                                        onClick = { metronomoActivo = !metronomoActivo },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (metronomoActivo) {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                                        }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colorPulso)
+                                            )
+                                            Text(
+                                                text = "$bpm",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (metronomoActivo) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
                                 Spacer(modifier = Modifier.weight(1f))
 
                                 // Favorito
@@ -645,88 +689,12 @@ fun DetalleHimnoScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                val metaParts = buildList {
-                    if (himnoActual.tono.isNotBlank()) {
-                        val tonoOriginal = ChordUtils.formatChord(himnoActual.tono, usarNotacionLatina)
-                        if (semitonos == 0) {
-                            add("Tono: $tonoOriginal")
-                        } else {
-                            add("Tono: $tonoActual (original: $tonoOriginal)")
-                        }
-                    }
-                    if (himnoActual.tempo.isNotBlank()) {
-                        add("Tempo: ${himnoActual.tempo}")
-                    }
-                    add(if (mostrarAcordes) "Acordes visibles" else "Solo letra")
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = metaParts.joinToString("  •  "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (bpm != null) {
-                        val colorPulso = when {
-                            !metronomoActivo -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                            luzEncendida && pulsoActual == 4 -> Color(0xFFFF5252) // Pulso 4: rojo
-                            luzEncendida -> Color(0xFF00E676) // Pulsos 1, 2, 3: verde
-                            pulsoActual == 4 -> Color(0x66FF5252)
-                            else -> Color(0x5500E676)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            onClick = { metronomoActivo = !metronomoActivo },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (metronomoActivo) {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(colorPulso)
-                                )
-                                Text(
-                                    text = if (metronomoActivo && pulsoActual > 0) {
-                                        "$bpm BPM · $pulsoActual"
-                                    } else {
-                                        "Metrónomo"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (metronomoActivo) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = chordColor.copy(alpha = 0.45f)
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // Letra con acordes
                 lineas.forEach { linea ->

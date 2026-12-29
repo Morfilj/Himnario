@@ -114,6 +114,14 @@ class SetlistViewModel(
         }
     }
 
+    fun guardarOrden(items: List<ItemPresentacion>) {
+        viewModelScope.launch {
+            items.forEachIndexed { nuevoOrden, item ->
+                setlistDao.actualizarOrden(item.itemId, nuevoOrden)
+            }
+        }
+    }
+
     fun cambiarOffset(itemId: Int, nuevoOffset: Int) {
         viewModelScope.launch {
             setlistDao.actualizarOffset(itemId, nuevoOffset)

@@ -4,7 +4,9 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +18,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
@@ -51,16 +55,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -484,14 +496,201 @@ fun DetalleListaScreen(
                 }
             }
         } else {
+            val haptic = LocalHapticFeedback.current
+            val lazyListState = rememberLazyListState()
+            var itemsLocal by remember { mutableStateOf(items) }
+            var draggedItemId by remember { mutableStateOf<Int?>(null) }
+            var dragOffsetY by remember { mutableFloatStateOf(0f) }
+            var itemEditandoTono by remember { mutableStateOf<ItemPresentacion?>(null) }
+
+            LaunchedEffect(items, draggedItemId) {
+                if (draggedItemId == null) {
+                    itemsLocal = items
+                }
+            }
+
+            // Diálogo para editar el tono del himno en esta lista
+            itemEditandoTono?.let { seleccionado ->
+                val actual = itemsLocal.find { it.itemId == seleccionado.itemId } ?: seleccionado
+                val usarBemoles = remember(actual.himno.tono) {
+                    ChordUtils.prefersFlats(actual.himno.tono)
+                }
+                val tonoOriginal = actual.himno.tono
+                val tonoFinal = remember(tonoOriginal, actual.semitonosOffset, usarBemoles) {
+                    if (tonoOriginal.isBlank()) ""
+                    else ChordUtils.transposeChord(tonoOriginal, actual.semitonosOffset, usarBemoles)
+                }
+                val etiquetaOffset = when {
+                    actual.semitonosOffset > 0 -> "+${actual.semitonosOffset}"
+                    actual.semitonosOffset < 0 -> "${actual.semitonosOffset}"
+                    else -> "Original"
+                }
+
+                AlertDialog(
+                    onDismissRequest = { itemEditandoTono = null },
+                    title = {
+                        Text(
+                            text = actual.himno.etiquetaLista(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    text = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Tono para hoy",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(onClick = {
+                                    val nuevo = actual.semitonosOffset - 1
+                                    viewModel.cambiarOffset(actual.itemId, nuevo)
+                                    itemsLocal = itemsLocal.map {
+                                        if (it.itemId == actual.itemId) it.copy(semitonosOffset = nuevo) else it
+                                    }
+                                }) {
+                                    Text("-1", fontWeight = FontWeight.Bold)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = if (tonoFinal.isNotBlank()) tonoFinal else etiquetaOffset,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (tonoFinal.isNotBlank()) {
+                                        Text(
+                                            text = etiquetaOffset,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                OutlinedButton(onClick = {
+                                    val nuevo = actual.semitonosOffset + 1
+                                    viewModel.cambiarOffset(actual.itemId, nuevo)
+                                    itemsLocal = itemsLocal.map {
+                                        if (it.itemId == actual.itemId) it.copy(semitonosOffset = nuevo) else it
+                                    }
+                                }) {
+                                    Text("+1", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            if (actual.semitonosOffset != 0) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                TextButton(onClick = {
+                                    viewModel.cambiarOffset(actual.itemId, 0)
+                                    itemsLocal = itemsLocal.map {
+                                        if (it.itemId == actual.itemId) it.copy(semitonosOffset = 0) else it
+                                    }
+                                }) {
+                                    Text(
+                                        if (tonoOriginal.isNotBlank()) "Restablecer a $tonoOriginal"
+                                        else "Restablecer tono original"
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { itemEditandoTono = null }) {
+                            Text("Listo")
+                        }
+                    }
+                )
+            }
+
             LazyColumn(
+                state = lazyListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(paddingValues)
+                    .pointerInput(Unit) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { startOffset ->
+                                val hit = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
+                                    startOffset.y.toInt() in info.offset..(info.offset + info.size)
+                                }
+                                if (hit != null && hit.index in itemsLocal.indices) {
+                                    draggedItemId = itemsLocal[hit.index].itemId
+                                    dragOffsetY = 0f
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                            },
+                            onDrag = { change, dragAmount ->
+                                val activeId = draggedItemId ?: return@detectDragGesturesAfterLongPress
+                                change.consume()
+                                dragOffsetY += dragAmount.y
+
+                                val currentIndex = itemsLocal.indexOfFirst { it.itemId == activeId }
+                                if (currentIndex == -1) return@detectDragGesturesAfterLongPress
+
+                                val currentInfo = lazyListState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.key == activeId }
+                                    ?: return@detectDragGesturesAfterLongPress
+
+                                val currentCenter = currentInfo.offset + dragOffsetY + currentInfo.size / 2f
+
+                                val targetIndex = when {
+                                    dragOffsetY > 0f && currentIndex < itemsLocal.lastIndex -> {
+                                        val nextInfo = lazyListState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.index == currentIndex + 1 }
+                                        if (nextInfo != null && currentCenter > nextInfo.offset + nextInfo.size / 2f) {
+                                            currentIndex + 1
+                                        } else null
+                                    }
+                                    dragOffsetY < 0f && currentIndex > 0 -> {
+                                        val prevInfo = lazyListState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.index == currentIndex - 1 }
+                                        if (prevInfo != null && currentCenter < prevInfo.offset + prevInfo.size / 2f) {
+                                            currentIndex - 1
+                                        } else null
+                                    }
+                                    else -> null
+                                }
+
+                                if (targetIndex != null) {
+                                    val targetInfo = lazyListState.layoutInfo.visibleItemsInfo
+                                        .firstOrNull { it.index == targetIndex }
+                                    val mutable = itemsLocal.toMutableList()
+                                    val moved = mutable.removeAt(currentIndex)
+                                    mutable.add(targetIndex, moved)
+                                    itemsLocal = mutable
+                                    if (targetInfo != null) {
+                                        dragOffsetY += currentInfo.offset - targetInfo.offset
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                if (draggedItemId != null) {
+                                    viewModel.guardarOrden(itemsLocal)
+                                }
+                                draggedItemId = null
+                                dragOffsetY = 0f
+                            },
+                            onDragCancel = {
+                                if (draggedItemId != null) {
+                                    viewModel.guardarOrden(itemsLocal)
+                                }
+                                draggedItemId = null
+                                dragOffsetY = 0f
+                            }
+                        )
+                    },
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                itemsIndexed(items, key = { _, item -> item.itemId }) { index, item ->
+                itemsIndexed(itemsLocal, key = { _, item -> item.itemId }) { index, item ->
+                    val isDragging = draggedItemId == item.itemId
                     val usarBemoles = remember(item.himno.tono) {
                         ChordUtils.prefersFlats(item.himno.tono)
                     }
@@ -500,33 +699,68 @@ fun DetalleListaScreen(
                         else ChordUtils.transposeChord(item.himno.tono, item.semitonosOffset, usarBemoles)
                     }
                     Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .zIndex(if (isDragging) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragOffsetY else 0f
+                                scaleX = if (isDragging) 1.02f else 1f
+                                scaleY = if (isDragging) 1.02f else 1f
+                            },
+                        border = if (isDragging) {
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        } else null,
+                        elevation = CardDefaults.cardElevation(
+                            defaultElevation = if (isDragging) 8.dp else 1.dp
+                        ),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 8.dp, top = 7.dp, bottom = 7.dp, end = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DragHandle,
+                                contentDescription = "Mantén presionado para mover",
+                                tint = if (isDragging) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                },
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .padding(end = 2.dp)
+                            )
+                            Text(
+                                text = "${index + 1}.",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${index + 1}.",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(end = 10.dp)
+                                    text = item.himno.etiquetaLista(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Column(modifier = Modifier.weight(1f)) {
+                                val subtituloTono = when {
+                                    tonoFinal.isNotBlank() && item.semitonosOffset != 0 -> "Tono: $tonoFinal (${if (item.semitonosOffset > 0) "+" else ""}${item.semitonosOffset})"
+                                    tonoFinal.isNotBlank() -> "Tono: $tonoFinal"
+                                    item.semitonosOffset != 0 -> "Ajuste: ${if (item.semitonosOffset > 0) "+" else ""}${item.semitonosOffset}"
+                                    else -> ""
+                                }
+                                if (subtituloTono.isNotEmpty()) {
                                     Text(
-                                        text = item.himno.etiquetaLista(),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = if (tonoFinal.isNotBlank()) {
-                                            "Tono para hoy: $tonoFinal"
-                                        } else {
-                                            "Ajuste: ${item.semitonosOffset}"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = subtituloTono,
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = if (item.semitonosOffset != 0) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
@@ -534,42 +768,28 @@ fun DetalleListaScreen(
                                         }
                                     )
                                 }
-                                IconButton(
-                                    onClick = { viewModel.moverItem(items, index, -1) },
-                                    enabled = index > 0
-                                ) {
-                                    Icon(Icons.Default.ArrowUpward, contentDescription = "Subir")
-                                }
-                                IconButton(
-                                    onClick = { viewModel.moverItem(items, index, +1) },
-                                    enabled = index < items.lastIndex
-                                ) {
-                                    Icon(Icons.Default.ArrowDownward, contentDescription = "Bajar")
-                                }
-                                IconButton(onClick = { viewModel.quitarItem(item.itemId) }) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = "Quitar",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically
+                            IconButton(
+                                onClick = { itemEditandoTono = item },
+                                modifier = Modifier.size(36.dp)
                             ) {
-                                TextButton(onClick = {
-                                    viewModel.cambiarOffset(item.itemId, item.semitonosOffset - 1)
-                                }) { Text("-1 tono") }
-                                if (item.semitonosOffset != 0) {
-                                    TextButton(onClick = {
-                                        viewModel.cambiarOffset(item.itemId, 0)
-                                    }) { Text("Original") }
-                                }
-                                TextButton(onClick = {
-                                    viewModel.cambiarOffset(item.itemId, item.semitonosOffset + 1)
-                                }) { Text("+1 tono") }
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Editar tono",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.quitarItem(item.itemId) },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Quitar",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
+                                )
                             }
                         }
                     }

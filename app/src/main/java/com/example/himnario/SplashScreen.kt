@@ -50,9 +50,14 @@ fun SplashScreen(onNavigateToBuscador: () -> Unit) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var mostrarAjustes by remember { mutableStateOf(false) }
+    var mostrarInfo by remember { mutableStateOf(false) }
 
     if (mostrarAjustes) {
         AjustesDialog(onDismiss = { mostrarAjustes = false })
+    }
+
+    if (mostrarInfo) {
+        InfoDialog(onDismiss = { mostrarInfo = false })
     }
 
     ModalNavigationDrawer(
@@ -94,7 +99,10 @@ fun SplashScreen(onNavigateToBuscador: () -> Unit) {
                     label = { Text("Información") },
                     icon = { Icon(Icons.Default.Info, contentDescription = null) },
                     selected = false,
-                    onClick = { /* TODO: Navegar a Información */ scope.launch { drawerState.close() } }
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        mostrarInfo = true
+                    }
                 )
             }
         }

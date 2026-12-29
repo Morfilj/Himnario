@@ -91,9 +91,32 @@ object ReaderAppearancePrefs {
 
     fun toFontWeight(mode: Int): FontWeight {
         return when (mode) {
-            WEIGHT_MEDIUM -> FontWeight.Medium
-            WEIGHT_BOLD -> FontWeight.Bold
+            WEIGHT_MEDIUM -> FontWeight.Bold
+            WEIGHT_BOLD -> FontWeight.Black
             else -> FontWeight.Normal
+        }
+    }
+
+    fun toFontFamily(mode: Int): FontFamily {
+        return when (mode) {
+            WEIGHT_MEDIUM, WEIGHT_BOLD -> FontFamily.SansSerif
+            else -> FontFamily.Monospace
+        }
+    }
+
+    fun toLetterSpacingSp(mode: Int): Float {
+        return when (mode) {
+            WEIGHT_MEDIUM -> 0.35f
+            WEIGHT_BOLD -> 0.7f
+            else -> 0f
+        }
+    }
+
+    fun toScaleFactor(mode: Int): Float {
+        return when (mode) {
+            WEIGHT_MEDIUM -> 1.04f
+            WEIGHT_BOLD -> 1.10f
+            else -> 1f
         }
     }
 }
@@ -113,10 +136,13 @@ fun AjustesDialog(
 
     val previewChordColor = Color(selectedColorArgb)
     val previewWeight = ReaderAppearancePrefs.toFontWeight(selectedWeightMode)
+    val previewFamily = ReaderAppearancePrefs.toFontFamily(selectedWeightMode)
+    val previewSpacing = ReaderAppearancePrefs.toLetterSpacingSp(selectedWeightMode).sp
+    val previewSize = (14f * ReaderAppearancePrefs.toScaleFactor(selectedWeightMode)).sp
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ajustes y personalización") },
+        title = { Text("Ajustes") },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -127,15 +153,18 @@ fun AjustesDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ReaderAppearancePrefs.CHORD_COLOR_OPTIONS.forEach { option ->
                         val isSelected = selectedColorArgb == option.argb
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
                                     .background(Color(option.argb))
                                     .border(
@@ -158,7 +187,7 @@ fun AjustesDialog(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = option.name,
                                         tint = Color.Black,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -178,7 +207,7 @@ fun AjustesDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Grosor de la letra",
+                    text = "Grosor y ancho de la letra",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -190,7 +219,7 @@ fun AjustesDialog(
                     listOf(
                         ReaderAppearancePrefs.WEIGHT_NORMAL to "Normal",
                         ReaderAppearancePrefs.WEIGHT_MEDIUM to "Gruesa",
-                        ReaderAppearancePrefs.WEIGHT_BOLD to "Negrita"
+                        ReaderAppearancePrefs.WEIGHT_BOLD to "Ancha"
                     ).forEach { (mode, label) ->
                         FilterChip(
                             selected = selectedWeightMode == mode,
@@ -201,7 +230,8 @@ fun AjustesDialog(
                             label = {
                                 Text(
                                     text = label,
-                                    fontWeight = ReaderAppearancePrefs.toFontWeight(mode)
+                                    fontWeight = ReaderAppearancePrefs.toFontWeight(mode),
+                                    fontFamily = ReaderAppearancePrefs.toFontFamily(mode)
                                 )
                             }
                         )
@@ -223,19 +253,21 @@ fun AjustesDialog(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = "G               C",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 14.sp,
+                            fontFamily = previewFamily,
+                            fontSize = previewSize,
                             fontWeight = FontWeight.Bold,
+                            letterSpacing = previewSpacing,
                             color = previewChordColor,
-                            lineHeight = 16.sp
+                            lineHeight = 18.sp
                         )
                         Text(
                             text = "Sublime gracia del Señor",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 14.sp,
+                            fontFamily = previewFamily,
+                            fontSize = previewSize,
                             fontWeight = previewWeight,
+                            letterSpacing = previewSpacing,
                             color = Color.White,
-                            lineHeight = 19.sp
+                            lineHeight = 22.sp
                         )
                     }
                 }

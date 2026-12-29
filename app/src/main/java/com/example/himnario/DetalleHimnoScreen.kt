@@ -110,9 +110,11 @@ fun DetalleHimnoScreen(
     var mostrarAcordes by remember { mutableStateOf(true) }
     var usarNotacionLatina by remember { mutableStateOf(NotationPrefs.isLatin(context)) }
     val chordColor = remember(context) { Color(ReaderAppearancePrefs.getChordColorArgb(context)) }
-    val lyricFontWeight = remember(context) {
-        ReaderAppearancePrefs.toFontWeight(ReaderAppearancePrefs.getLyricWeightMode(context))
-    }
+    val lyricWeightMode = remember(context) { ReaderAppearancePrefs.getLyricWeightMode(context) }
+    val lyricFontWeight = remember(lyricWeightMode) { ReaderAppearancePrefs.toFontWeight(lyricWeightMode) }
+    val lyricFontFamily = remember(lyricWeightMode) { ReaderAppearancePrefs.toFontFamily(lyricWeightMode) }
+    val lyricLetterSpacingSp = remember(lyricWeightMode) { ReaderAppearancePrefs.toLetterSpacingSp(lyricWeightMode) }
+    val lyricScaleFactor = remember(lyricWeightMode) { ReaderAppearancePrefs.toScaleFactor(lyricWeightMode) }
     var tamanoFuente by remember { mutableFloatStateOf(NotationPrefs.getFontSize(context)) }
     val actualizarTamanoFuente: (Float) -> Unit = { nuevo ->
         val clamped = nuevo.coerceIn(11f, 26f)
@@ -651,9 +653,11 @@ fun DetalleHimnoScreen(
                         ChordLine(
                             line = linea,
                             showChords = mostrarAcordes,
-                            fontSizeSp = tamanoFuente,
+                            fontSizeSp = tamanoFuente * lyricScaleFactor,
                             chordColor = chordColor,
-                            lyricFontWeight = lyricFontWeight
+                            lyricFontWeight = lyricFontWeight,
+                            fontFamily = lyricFontFamily,
+                            letterSpacingSp = lyricLetterSpacingSp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -817,7 +821,9 @@ private fun ChordLine(
     showChords: Boolean,
     fontSizeSp: Float,
     chordColor: Color = MaterialTheme.colorScheme.primary,
-    lyricFontWeight: FontWeight = FontWeight.Normal
+    lyricFontWeight: FontWeight = FontWeight.Normal,
+    fontFamily: FontFamily = FontFamily.Monospace,
+    letterSpacingSp: Float = 0f
 ) {
     val (plainLyric, placedChords) = remember(line) { ChordUtils.parsePlacedChords(line) }
     val lineHasChords = showChords && placedChords.isNotEmpty()
@@ -833,8 +839,9 @@ private fun ChordLine(
         Text(
             text = annotated,
             fontSize = fontSizeSp.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = fontFamily,
             fontWeight = if (isSectionHeader) FontWeight.Bold else lyricFontWeight,
+            letterSpacing = letterSpacingSp.sp,
             lineHeight = (fontSizeSp * 1.38f).sp
         )
         return
@@ -842,7 +849,7 @@ private fun ChordLine(
 
     val wordChunks = remember(line) { ChordUtils.splitIntoWordChunks(line) }
 
-    // Cada palabra completa lleva su propia línea de acordes en monoespaciado.
+    // Cada palabra completa lleva su propia línea de acordes.
     // Así: nunca se parten palabras Y si una palabra baja de renglón, su acorde baja con ella.
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -863,8 +870,9 @@ private fun ChordLine(
                 Text(
                     text = chordText,
                     fontSize = fontSizeSp.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = fontFamily,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = letterSpacingSp.sp,
                     color = chordColor,
                     lineHeight = (fontSizeSp * 1.15f).sp,
                     softWrap = false
@@ -872,8 +880,9 @@ private fun ChordLine(
                 Text(
                     text = annotatedLyric,
                     fontSize = fontSizeSp.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = fontFamily,
                     fontWeight = lyricFontWeight,
+                    letterSpacing = letterSpacingSp.sp,
                     lineHeight = (fontSizeSp * 1.32f).sp,
                     softWrap = false
                 )

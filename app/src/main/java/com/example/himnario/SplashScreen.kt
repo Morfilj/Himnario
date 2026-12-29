@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DrawerValue
@@ -74,8 +76,8 @@ fun SplashScreen(onNavigateToBuscador: () -> Unit) {
 
                 Spacer(Modifier.height(8.dp))
                 NavigationDrawerItem(
-                    label = { Text("Ajustes / Personalización") },
-                    icon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                    label = { Text("Ajustes") },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     selected = false,
                     onClick = {
                         scope.launch { drawerState.close() }
@@ -84,11 +86,13 @@ fun SplashScreen(onNavigateToBuscador: () -> Unit) {
                 )
                 NavigationDrawerItem(
                     label = { Text("Anuncios") },
+                    icon = { Icon(Icons.Default.Campaign, contentDescription = null) },
                     selected = false,
                     onClick = { /* TODO: Navegar a Anuncios */ scope.launch { drawerState.close() } }
                 )
                 NavigationDrawerItem(
                     label = { Text("Información") },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
                     selected = false,
                     onClick = { /* TODO: Navegar a Información */ scope.launch { drawerState.close() } }
                 )

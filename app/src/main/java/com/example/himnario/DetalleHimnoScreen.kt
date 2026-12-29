@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -130,6 +131,35 @@ fun DetalleHimnoScreen(
     val scrollState = rememberScrollState()
     var autoScrollActivo by remember(himnoId) { mutableStateOf(false) }
     var nivelVelocidad by remember { mutableIntStateOf(3) } // 1..10
+
+    // Metrónomo (solo disponible si el himno tiene tempo válido)
+    val bpm = remember(himno?.tempo) { MetronomeUtils.parseBpm(himno?.tempo.orEmpty()) }
+    var metronomoActivo by remember(himnoId) { mutableStateOf(false) }
+    var pulsoActual by remember(himnoId) { mutableIntStateOf(0) } // 0=apagado, 1..4
+    var luzEncendida by remember(himnoId) { mutableStateOf(false) }
+    val clickPlayer = remember { MetronomeClickPlayer() }
+
+    LaunchedEffect(metronomoActivo, bpm, himnoId) {
+        if (!metronomoActivo || bpm == null) {
+            pulsoActual = 0
+            luzEncendida = false
+            return@LaunchedEffect
+        }
+        val intervaloMs = (60_000L / bpm).coerceAtLeast(250L)
+        val destelloMs = minOf(160L, intervaloMs / 2L)
+        var beat = 1
+        while (metronomoActivo) {
+            pulsoActual = beat
+            luzEncendida = true
+            if (MetronomePrefs.isSoundEnabled(context)) {
+                clickPlayer.playBeat(isFourthBeat = (beat == 4))
+            }
+            delay(destelloMs)
+            luzEncendida = false
+            delay((intervaloMs - destelloMs).coerceAtLeast(20L))
+            beat = if (beat >= 4) 1 else beat + 1
+        }
+    }
 
     // Modo Escenario (pantalla completa negro puro OLED)
     var modoEscenarioLocal by remember { mutableStateOf(false) }
@@ -632,11 +662,64 @@ fun DetalleHimnoScreen(
                     add(if (mostrarAcordes) "Acordes visibles" else "Solo letra")
                 }
 
-                Text(
-                    text = metaParts.joinToString("  •  "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = metaParts.joinToString("  •  "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (bpm != null) {
+                        val colorPulso = when {
+                            !metronomoActivo -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                            luzEncendida && pulsoActual == 4 -> Color(0xFFFF5252) // Pulso 4: rojo
+                            luzEncendida -> Color(0xFF00E676) // Pulsos 1, 2, 3: verde
+                            pulsoActual == 4 -> Color(0x66FF5252)
+                            else -> Color(0x5500E676)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            onClick = { metronomoActivo = !metronomoActivo },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (metronomoActivo) {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(colorPulso)
+                                )
+                                Text(
+                                    text = if (metronomoActivo && pulsoActual > 0) {
+                                        "$bpm BPM · $pulsoActual"
+                                    } else {
+                                        "Metrónomo"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (metronomoActivo) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(
@@ -664,6 +747,45 @@ fun DetalleHimnoScreen(
                 }
 
                 Spacer(modifier = Modifier.height(72.dp))
+            }
+
+            // Luz flotante discreta en Modo Escenario mientras el metrónomo está encendido
+            if (modoEscenario && metronomoActivo && bpm != null) {
+                val colorFlotante = when {
+                    luzEncendida && pulsoActual == 4 -> Color(0xFFFF5252) // Pulso 4: rojo
+                    luzEncendida -> Color(0xFF00E676) // Pulsos 1, 2, 3: verde
+                    pulsoActual == 4 -> Color(0x55FF5252)
+                    else -> Color(0x4400E676)
+                }
+                Surface(
+                    onClick = { metronomoActivo = false },
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xAA181818),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(colorFlotante)
+                        )
+                        if (pulsoActual > 0) {
+                            Text(
+                                text = "$pulsoActual",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
             }
 
             // Controles flotantes mínimos (solo en Modo Escenario al tocar la pantalla,

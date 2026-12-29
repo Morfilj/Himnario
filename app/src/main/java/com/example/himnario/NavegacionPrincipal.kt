@@ -1,5 +1,7 @@
 package com.example.himnario
 
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,10 +19,21 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 @Composable
-fun NavegacionPrincipal(modifier: Modifier = Modifier) {
+fun NavegacionPrincipal(
+    modifier: Modifier = Modifier,
+    pendingSetlistUri: Uri? = null,
+    onSetlistUriConsumed: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val view = LocalView.current
+    val application = context.applicationContext as HimnarioApp
+    val setlistViewModel: SetlistViewModel = viewModel(
+        factory = SetlistViewModelFactory(
+            application.database.setlistDao(),
+            application.database.himnoDao()
+        )
+    )
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
 
@@ -33,6 +47,32 @@ fun NavegacionPrincipal(modifier: Modifier = Modifier) {
                     .show(WindowInsetsCompat.Type.systemBars())
             }
         }
+    }
+
+    // Abrir automáticamente archivos .himlist compartidos por WhatsApp o Files
+    LaunchedEffect(pendingSetlistUri) {
+        val uri = pendingSetlistUri ?: return@LaunchedEffect
+        onSetlistUriConsumed()
+        SetlistIoUtils.readFromUri(context, uri)
+            .onSuccess { data ->
+                setlistViewModel.importarLista(data) { listaId, importadas, faltantes ->
+                    val resumen = if (faltantes.isEmpty()) {
+                        "Lista \"${data.nombre}\" importada ($importadas canciones)"
+                    } else {
+                        val preview = faltantes.take(2).joinToString(", ")
+                        "Lista \"${data.nombre}\": $importadas cargadas, ${faltantes.size} no encontradas ($preview). Actualiza tu himnario."
+                    }
+                    Toast.makeText(context, resumen, Toast.LENGTH_LONG).show()
+                    navController.navigate(Destinos.detalleLista(listaId))
+                }
+            }
+            .onFailure {
+                Toast.makeText(
+                    context,
+                    "No se pudo leer el archivo .himlist",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
     }
 
     NavHost(

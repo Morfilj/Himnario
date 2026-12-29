@@ -1,6 +1,9 @@
 package com.example.himnario
 
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +26,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
@@ -31,6 +36,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -62,7 +69,8 @@ fun ListasScreen(
     onNavigateBack: () -> Unit,
     onOpenLista: (Int) -> Unit
 ) {
-    val application = LocalContext.current.applicationContext as HimnarioApp
+    val context = LocalContext.current
+    val application = context.applicationContext as HimnarioApp
     val viewModel: SetlistViewModel = viewModel(
         factory = SetlistViewModelFactory(
             application.database.setlistDao(),
@@ -76,6 +84,27 @@ fun ListasScreen(
     var mostrarCrear by remember { mutableStateOf(false) }
     var nuevoNombre by remember { mutableStateOf("") }
     var listaAEliminar by remember { mutableStateOf<ListaCulto?>(null) }
+
+    val importListaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        SetlistIoUtils.readFromUri(context, uri)
+            .onSuccess { data ->
+                viewModel.importarLista(data) { listaId, importadas, faltantes ->
+                    val resumen = if (faltantes.isEmpty()) {
+                        "Lista \"${data.nombre}\" importada ($importadas canciones)"
+                    } else {
+                        "Lista \"${data.nombre}\": $importadas cargadas, ${faltantes.size} no encontradas."
+                    }
+                    Toast.makeText(context, resumen, Toast.LENGTH_LONG).show()
+                    onOpenLista(listaId)
+                }
+            }
+            .onFailure {
+                Toast.makeText(context, "No se pudo importar el archivo .himlist", Toast.LENGTH_LONG).show()
+            }
+    }
 
     if (mostrarCrear) {
         AlertDialog(
@@ -145,6 +174,14 @@ fun ListasScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver"
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { importListaLauncher.launch(arrayOf("*/*")) }) {
+                        Icon(
+                            imageVector = Icons.Default.FileUpload,
+                            contentDescription = "Importar archivo .himlist"
                         )
                     }
                 }
@@ -357,8 +394,37 @@ fun DetalleListaScreen(
                 },
                 actions = {
                     if (items.isNotEmpty()) {
-                        IconButton(onClick = { compartirPorWhatsApp() }) {
-                            Icon(Icons.Default.Share, contentDescription = "Compartir lista")
+                        var mostrarMenuCompartir by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { mostrarMenuCompartir = true }) {
+                                Icon(Icons.Default.Share, contentDescription = "Compartir lista")
+                            }
+                            DropdownMenu(
+                                expanded = mostrarMenuCompartir,
+                                onDismissRequest = { mostrarMenuCompartir = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Texto para WhatsApp") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Share, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        mostrarMenuCompartir = false
+                                        compartirPorWhatsApp()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Archivo .himlist (abrir en Himnario)") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Description, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        mostrarMenuCompartir = false
+                                        val listaActual = lista ?: ListaCulto(id = listaId, nombre = "Lista del Día")
+                                        SetlistIoUtils.shareSetlistFile(context, listaActual, items)
+                                    }
+                                )
+                            }
                         }
                     }
                     IconButton(onClick = { mostrarSelector = true }) {

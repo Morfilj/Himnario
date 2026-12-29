@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -116,6 +117,43 @@ class SetlistViewModel(
     fun cambiarOffset(itemId: Int, nuevoOffset: Int) {
         viewModelScope.launch {
             setlistDao.actualizarOffset(itemId, nuevoOffset)
+        }
+    }
+
+    fun importarLista(
+        data: SetlistImportData,
+        onComplete: (listaId: Int, importadas: Int, faltantes: List<String>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val catalogo = himnoDao.obtenerTodos().first()
+            val porTitulo = catalogo.associateBy { SetlistIoUtils.normalizarClaveTitulo(it.titulo) }
+            val porNumero = catalogo.filter { it.numero > 0 }.associateBy { it.numero }
+
+            val listaId = setlistDao.insertarLista(ListaCulto(nombre = data.nombre)).toInt()
+            var orden = 0
+            val faltantes = mutableListOf<String>()
+
+            for (item in data.items) {
+                val clave = SetlistIoUtils.normalizarClaveTitulo(item.titulo)
+                val himno = (if (clave.isNotEmpty()) porTitulo[clave] else null)
+                    ?: (if (item.numero > 0) porNumero[item.numero] else null)
+
+                if (himno != null) {
+                    setlistDao.insertarItem(
+                        ListaCultoItem(
+                            listaId = listaId,
+                            himnoId = himno.id,
+                            orden = orden,
+                            semitonosOffset = item.semitonosOffset
+                        )
+                    )
+                    orden += 1
+                } else {
+                    val etiqueta = if (item.titulo.isNotBlank()) item.titulo else "#${item.numero}"
+                    faltantes.add(etiqueta)
+                }
+            }
+            onComplete(listaId, orden, faltantes)
         }
     }
 }

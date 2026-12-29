@@ -7,9 +7,6 @@ on:
         description: "Notas de esta versión (se mostrarán al usuario en el aviso de actualización)"
         required: false
         default: "Mejoras y correcciones generales."
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: write
